@@ -5,12 +5,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Award,
+  Ban,
   Camera,
   Edit3,
   Film,
   LogOut,
+  MessageCircle,
+  MoreHorizontal,
   Package,
   QrCode,
+  ShieldCheck,
   UserCheck,
   UserPlus,
   Wallet,
@@ -25,10 +29,10 @@ import { useApp } from "@/components/AuthProvider";
 import { useToast } from "@/components/ToastProvider";
 import { createClient } from "@/lib/supabase/client";
 import type { Post, Profile, Team } from "@/lib/types";
+import { canGenerateQR, canManageStore, normalizeRole } from "@/lib/permissions";
 import {
   formatTimeAgo,
   getPointsLevel,
-  isAdminRole,
   isSupabaseConfigured,
 } from "@/lib/utils";
 
@@ -46,6 +50,13 @@ export function ProfileView({ profileId }: { profileId?: string }) {
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
   const [isFollowing, setIsFollowing] = useState(false);
+  const [followsBack, setFollowsBack] = useState(false);
+  const [blockedByMe, setBlockedByMe] = useState(false);
+  const [blockedByPeer, setBlockedByPeer] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmBlockOpen, setConfirmBlockOpen] = useState(false);
+  const [blockPending, setBlockPending] = useState(false);
+  const [openingDm, setOpeningDm] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
@@ -54,6 +65,8 @@ export function ProfileView({ profileId }: { profileId?: string }) {
   const [editName, setEditName] = useState("");
   const [editBio, setEditBio] = useState("");
   const [editTeamId, setEditTeamId] = useState("");
+  const [editPosition, setEditPosition] = useState("MID");
+  const [editShirtNumber, setEditShirtNumber] = useState("");
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -94,6 +107,12 @@ export function ProfileView({ profileId }: { profileId?: string }) {
         setEditName(p.name || "");
         setEditBio(p.bio || "");
         setEditTeamId(p.team_id || "");
+        setEditPosition(p.position || "MID");
+        setEditShirtNumber(
+          p.shirt_number !== null && p.shirt_number !== undefined
+            ? String(p.shirt_number)
+            : ""
+        );
       }
       setPosts((postRows as Post[]) || []);
       setFollowersCount(followers ?? 0);
@@ -101,13 +120,31 @@ export function ProfileView({ profileId }: { profileId?: string }) {
       setTeams((teamRows as Team[]) || []);
 
       if (user && targetId !== user.id) {
-        const { data: followRow } = await supabase
-          .from("follows")
-          .select("follower_id")
-          .eq("follower_id", user.id)
-          .eq("following_id", targetId)
-          .maybeSingle();
+        const [{ data: followRow }, { data: followBackRow }, blockRes] =
+          await Promise.all([
+            supabase
+              .from("follows")
+              .select("follower_id")
+              .eq("follower_id", user.id)
+              .eq("following_id", targetId)
+              .maybeSingle(),
+            supabase
+              .from("follows")
+              .select("follower_id")
+              .eq("follower_id", targetId)
+              .eq("following_id", user.id)
+              .maybeSingle(),
+            fetch(`/api/users/${targetId}/block`).catch(() => null),
+          ]);
         setIsFollowing(Boolean(followRow));
+        setFollowsBack(Boolean(followBackRow));
+        if (blockRes && blockRes.ok) {
+          const bJson = await blockRes.json().catch(() => null);
+          if (bJson?.ok) {
+            setBlockedByMe(Boolean(bJson.blockedByMe));
+            setBlockedByPeer(Boolean(bJson.blockedByPeer));
+          }
+        }
       }
     } finally {
       setLoading(false);
@@ -177,6 +214,12 @@ export function ProfileView({ profileId }: { profileId?: string }) {
         avatarUrl = pub.publicUrl;
       }
 
+      const isPlayerRole = normalizeRole(viewedProfile?.role) === "player";
+      const parsedShirt =
+        isPlayerRole && editShirtNumber.trim()
+          ? Math.max(1, Math.min(99, Number(editShirtNumber) || 0))
+          : null;
+
       const { error } = await supabase
         .from("profiles")
         .update({
@@ -184,6 +227,12 @@ export function ProfileView({ profileId }: { profileId?: string }) {
           bio: editBio.trim(),
           team_id: editTeamId || null,
           avatar_url: avatarUrl,
+          ...(isPlayerRole
+            ? {
+                position: editPosition || "MID",
+                shirt_number: parsedShirt,
+              }
+            : {}),
         })
         .eq("id", user.id);
 
@@ -215,7 +264,7 @@ export function ProfileView({ profileId }: { profileId?: string }) {
     <AppShell>
       {loading ? (
         <div className="space-y-4">
-          <Skeleton className="h-44 w-full rounded-3xl" />
+          <Skeleton className="h-44 w-full rounded-2xl" />
           <div className="grid grid-cols-3 gap-2">
             <Skeleton className="aspect-square w-full" />
             <Skeleton className="aspect-square w-full" />
@@ -229,8 +278,7 @@ export function ProfileView({ profileId }: { profileId?: string }) {
         />
       ) : (
         <div className="space-y-5">
-          {/* Profile Card */}
-          <div className="rounded-3xl border border-slate-800 bg-[#101726] p-5 space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-xs">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3.5">
                 <Avatar
@@ -239,67 +287,88 @@ export function ProfileView({ profileId }: { profileId?: string }) {
                   size="xl"
                 />
                 <div className="min-w-0">
-                  <h1 className="truncate text-lg font-extrabold text-white">
+                  <h1 className="truncate text-lg font-black text-slate-900">
                     {activeProfile.name}
                   </h1>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                     <RoleBadge role={activeProfile.role} />
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${level.colorClass}`}
-                    >
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
                       <Award className="h-3 w-3" />
                       {level.label}
                     </span>
                   </div>
                   {activeProfile.team?.name && (
-                    <p className="mt-1.5 text-xs font-semibold text-emerald-400">
+                    <p className="mt-1.5 text-xs font-bold text-[#c8102e]">
                       {activeProfile.team.name}
                     </p>
                   )}
+                  {normalizeRole(activeProfile.role) === "player" &&
+                    (activeProfile.position || activeProfile.shirt_number) && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {activeProfile.position && (
+                          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                            {activeProfile.position}
+                          </span>
+                        )}
+                        {activeProfile.shirt_number !== null &&
+                          activeProfile.shirt_number !== undefined && (
+                            <span className="rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-extrabold text-slate-700 tabular-nums">
+                              #{activeProfile.shirt_number}
+                            </span>
+                          )}
+                      </div>
+                    )}
                 </div>
               </div>
 
-              {isOwn && (
+              {isOwn ? (
                 <button
                   type="button"
                   onClick={handleLogout}
                   aria-label="Logout"
-                  className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-800 bg-[#070b14] text-slate-400 hover:text-rose-400"
+                  className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-500 hover:text-[#c8102e]"
                 >
                   <LogOut className="h-4 w-4" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(true)}
+                  aria-label="Profile options"
+                  className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-900"
+                >
+                  <MoreHorizontal className="h-5 w-5" />
                 </button>
               )}
             </div>
 
             {activeProfile.bio && (
-              <p className="text-xs leading-relaxed text-slate-300">
+              <p className="text-xs leading-relaxed text-slate-600">
                 {activeProfile.bio}
               </p>
             )}
 
-            {/* Counts */}
-            <div className="grid grid-cols-3 divide-x divide-slate-800 rounded-2xl border border-slate-800/80 bg-[#070b14] py-2.5 text-center">
+            <div className="grid grid-cols-3 divide-x divide-slate-200 rounded-2xl border border-slate-200 bg-slate-50 py-2.5 text-center">
               <div>
-                <p className="text-base font-black text-white">{posts.length}</p>
-                <p className="text-[11px] text-slate-400">Posts</p>
+                <p className="text-base font-black text-slate-900">{posts.length}</p>
+                <p className="text-[11px] text-slate-500">Posts</p>
               </div>
               <div>
-                <p className="text-base font-black text-white">{followersCount}</p>
-                <p className="text-[11px] text-slate-400">Followers</p>
+                <p className="text-base font-black text-slate-900">{followersCount}</p>
+                <p className="text-[11px] text-slate-500">Followers</p>
               </div>
               <div>
-                <p className="text-base font-black text-white">{followingCount}</p>
-                <p className="text-[11px] text-slate-400">Following</p>
+                <p className="text-base font-black text-slate-900">{followingCount}</p>
+                <p className="text-[11px] text-slate-500">Following</p>
               </div>
             </div>
 
-            {/* Action Buttons */}
             {isOwn ? (
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setEditOpen(true)}
-                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-800 text-xs font-bold text-white hover:bg-slate-700"
+                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 text-xs font-bold text-slate-800 hover:bg-slate-200"
                 >
                   <Edit3 className="h-4 w-4" />
                   Edit Profile
@@ -307,62 +376,181 @@ export function ProfileView({ profileId }: { profileId?: string }) {
                 <button
                   type="button"
                   onClick={() => setWalletOpen(true)}
-                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-emerald-500 text-xs font-extrabold text-slate-950 hover:bg-emerald-400"
+                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-[#c8102e] text-xs font-extrabold text-white hover:bg-[#a50d26]"
                 >
                   <Wallet className="h-4 w-4" />
                   Wallet ({activeProfile.points_balance} pts)
                 </button>
               </div>
+            ) : blockedByMe ? (
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-rose-800">
+                  <Ban className="h-4 w-4 shrink-0 text-rose-600" />
+                  <span>You blocked this user</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={blockPending}
+                  onClick={async () => {
+                    if (!targetId) return;
+                    setBlockPending(true);
+                    try {
+                      const res = await fetch(`/api/users/${targetId}/block`, {
+                        method: "DELETE",
+                      });
+                      const json = await res.json();
+                      if (!res.ok || !json.ok) {
+                        showToast(json.error || "Could not unblock user", "error");
+                        return;
+                      }
+                      setBlockedByMe(false);
+                      showToast("User unblocked", "success");
+                    } finally {
+                      setBlockPending(false);
+                    }
+                  }}
+                  className="min-h-[38px] rounded-xl border border-rose-300 bg-white px-3 text-xs font-extrabold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                >
+                  {blockPending ? "..." : "Unblock"}
+                </button>
+              </div>
+            ) : blockedByPeer ? (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-center text-xs font-semibold text-slate-500">
+                Profile actions are unavailable for this user.
+              </div>
             ) : (
-              <button
-                type="button"
-                onClick={handleToggleFollow}
-                className={`flex w-full min-h-[46px] items-center justify-center gap-2 rounded-2xl text-xs font-extrabold transition ${
-                  isFollowing
-                    ? "border border-slate-700 bg-slate-800 text-white"
-                    : "bg-emerald-500 text-slate-950 hover:bg-emerald-400"
-                }`}
-              >
-                {isFollowing ? (
-                  <>
-                    <UserCheck className="h-4 w-4 text-emerald-400" />
-                    Following
-                  </>
-                ) : (
-                  <>
-                    <UserPlus className="h-4 w-4" />
-                    Follow
-                  </>
-                )}
-              </button>
+              (() => {
+                const viewerIsFan = normalizeRole(ownProfile?.role) === "fan";
+                const targetIsFan = normalizeRole(activeProfile.role) === "fan";
+                const bothFans = viewerIsFan && targetIsFan;
+                const isMutualFan = bothFans && isFollowing && followsBack;
+                const oneWayFan = bothFans && !isMutualFan && (isFollowing || followsBack);
+
+                return (
+                  <div className="space-y-1.5">
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={handleToggleFollow}
+                        className={`flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-2xl text-xs font-extrabold transition ${
+                          isFollowing
+                            ? "border border-slate-200 bg-slate-100 text-slate-800"
+                            : isMutualFan
+                              ? "border border-slate-200 bg-white text-slate-800 hover:border-[#c8102e]"
+                              : "bg-[#c8102e] text-white hover:bg-[#a50d26]"
+                        }`}
+                      >
+                        {isFollowing ? (
+                          <>
+                            <UserCheck className="h-4 w-4 text-emerald-600" />
+                            Following
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus className="h-4 w-4" />
+                            Follow
+                          </>
+                        )}
+                      </button>
+
+                      {isMutualFan && (
+                        <button
+                          type="button"
+                          disabled={openingDm}
+                          onClick={async () => {
+                            setOpeningDm(true);
+                            try {
+                              const res = await fetch("/api/chat/friend-dm", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ friend_id: activeProfile.id }),
+                              });
+                              const json = await res.json();
+                              if (!res.ok || !json.ok) {
+                                showToast(json.error || "Could not open chat", "error");
+                                return;
+                              }
+                              router.push(`/chats/${json.roomId}`);
+                            } finally {
+                              setOpeningDm(false);
+                            }
+                          }}
+                          className="flex flex-1 min-h-[46px] items-center justify-center gap-1.5 rounded-2xl bg-[#c8102e] px-4 text-xs font-extrabold text-white hover:bg-[#a50d26] disabled:opacity-50"
+                        >
+                          <MessageCircle className="h-4 w-4" />
+                          {openingDm ? "Opening..." : "Message"}
+                        </button>
+                      )}
+
+                      {normalizeRole(ownProfile?.role) === "coach" &&
+                        normalizeRole(activeProfile.role) === "player" &&
+                        ownProfile?.team_id &&
+                        ownProfile.team_id === activeProfile.team_id && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await fetch("/api/chat/dm", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ player_id: activeProfile.id }),
+                              });
+                              const json = await res.json();
+                              if (!res.ok || !json.ok) {
+                                showToast(json.error || "Could not open DM", "error");
+                                return;
+                              }
+                              router.push(`/chats/${json.room_id}`);
+                            }}
+                            className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-slate-800 hover:border-[#c8102e]"
+                          >
+                            <MessageCircle className="h-4 w-4 text-[#c8102e]" />
+                            Message
+                          </button>
+                        )}
+                    </div>
+                    {oneWayFan && (
+                      <p className="text-center text-[11px] font-medium text-slate-500">
+                        Follow each other to message
+                      </p>
+                    )}
+                  </div>
+                );
+              })()
             )}
 
-            {/* Quick shortcuts on own profile */}
             {isOwn && (
               <div className="flex gap-2 pt-1">
                 <Link
                   href="/store/orders"
-                  className="flex flex-1 min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border border-slate-800 bg-[#070b14] text-xs font-semibold text-slate-300 hover:text-white"
+                  className="flex flex-1 min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 hover:text-slate-900"
                 >
-                  <Package className="h-4 w-4 text-emerald-400" />
+                  <Package className="h-4 w-4 text-[#c8102e]" />
                   My Orders
                 </Link>
-                {isAdminRole(activeProfile.role) && (
+                {canGenerateQR(activeProfile.role) && (
                   <Link
                     href="/admin/qr"
-                    className="flex flex-1 min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border border-orange-500/30 bg-orange-950/20 text-xs font-semibold text-orange-300"
+                    className="flex flex-1 min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border border-purple-200 bg-purple-50 text-xs font-bold text-purple-700"
                   >
                     <QrCode className="h-4 w-4" />
-                    Admin QR
+                    Generate QR
+                  </Link>
+                )}
+                {canManageStore(activeProfile.role) && (
+                  <Link
+                    href="/store/manage"
+                    className="flex flex-1 min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border border-purple-200 bg-purple-50 text-xs font-bold text-purple-700"
+                  >
+                    <Package className="h-4 w-4" />
+                    Manage Store
                   </Link>
                 )}
               </div>
             )}
           </div>
 
-          {/* Posts & Reels Grid */}
           <section className="space-y-2.5">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
               Posts & Reels ({posts.length})
             </h2>
             {posts.length === 0 ? (
@@ -381,7 +569,7 @@ export function ProfileView({ profileId }: { profileId?: string }) {
                     key={p.id}
                     type="button"
                     onClick={() => setSelectedPost(p)}
-                    className="relative aspect-square overflow-hidden rounded-2xl border border-slate-800 bg-[#101726] text-left"
+                    className="relative aspect-square overflow-hidden rounded-2xl border border-slate-200 bg-white text-left"
                   >
                     {p.media_type === "image" && p.media_url ? (
                       <img
@@ -401,7 +589,7 @@ export function ProfileView({ profileId }: { profileId?: string }) {
                         <Film className="absolute right-1.5 top-1.5 h-4 w-4 text-white drop-shadow" />
                       </div>
                     ) : (
-                      <div className="flex h-full items-center justify-center p-2 text-[10px] leading-tight text-slate-300 line-clamp-4">
+                      <div className="flex h-full items-center justify-center p-2 text-[10px] leading-tight text-slate-700 line-clamp-4">
                         {p.body}
                       </div>
                     )}
@@ -413,7 +601,6 @@ export function ProfileView({ profileId }: { profileId?: string }) {
         </div>
       )}
 
-      {/* Post Preview Sheet */}
       <BottomSheet
         open={Boolean(selectedPost)}
         onClose={() => setSelectedPost(null)}
@@ -437,16 +624,15 @@ export function ProfileView({ profileId }: { profileId?: string }) {
               />
             )}
             {selectedPost.body && (
-              <p className="text-sm text-slate-200">{selectedPost.body}</p>
+              <p className="text-sm text-slate-800">{selectedPost.body}</p>
             )}
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-400">
               {formatTimeAgo(selectedPost.created_at)}
             </p>
           </div>
         )}
       </BottomSheet>
 
-      {/* Edit Profile Sheet */}
       <BottomSheet
         open={editOpen}
         onClose={() => setEditOpen(false)}
@@ -463,8 +649,8 @@ export function ProfileView({ profileId }: { profileId?: string }) {
               name={editName}
               size="lg"
             />
-            <label className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border border-slate-700 bg-slate-800 px-3.5 text-xs font-bold text-white">
-              <Camera className="h-4 w-4 text-emerald-400" />
+            <label className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border border-slate-200 bg-slate-100 px-3.5 text-xs font-bold text-slate-800">
+              <Camera className="h-4 w-4 text-[#c8102e]" />
               Change Avatar
               <input
                 type="file"
@@ -476,7 +662,7 @@ export function ProfileView({ profileId }: { profileId?: string }) {
           </div>
 
           <div>
-            <label htmlFor="edit-name" className="mb-1 block text-xs text-slate-400">
+            <label htmlFor="edit-name" className="mb-1 block text-xs font-semibold text-slate-600">
               Display Name
             </label>
             <input
@@ -485,19 +671,19 @@ export function ProfileView({ profileId }: { profileId?: string }) {
               required
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              className="w-full min-h-[44px] rounded-2xl border border-slate-700 bg-[#070b14] px-3.5 text-sm text-white focus:border-emerald-400 focus:outline-none"
+              className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="edit-team" className="mb-1 block text-xs text-slate-400">
+            <label htmlFor="edit-team" className="mb-1 block text-xs font-semibold text-slate-600">
               Favorite Team
             </label>
             <select
               id="edit-team"
               value={editTeamId}
               onChange={(e) => setEditTeamId(e.target.value)}
-              className="w-full min-h-[44px] rounded-2xl border border-slate-700 bg-[#070b14] px-3.5 text-sm text-white focus:border-emerald-400 focus:outline-none"
+              className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
             >
               <option value="">None</option>
               {teams.map((t) => (
@@ -508,8 +694,44 @@ export function ProfileView({ profileId }: { profileId?: string }) {
             </select>
           </div>
 
+          {normalizeRole(activeProfile?.role) === "player" && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="edit-position" className="mb-1 block text-xs font-semibold text-slate-600">
+                  Position
+                </label>
+                <select
+                  id="edit-position"
+                  value={editPosition}
+                  onChange={(e) => setEditPosition(e.target.value)}
+                  className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
+                >
+                  <option value="GK">GK</option>
+                  <option value="DEF">DEF</option>
+                  <option value="MID">MID</option>
+                  <option value="FWD">FWD</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="edit-shirt" className="mb-1 block text-xs font-semibold text-slate-600">
+                  Shirt #
+                </label>
+                <input
+                  id="edit-shirt"
+                  type="number"
+                  min={1}
+                  max={99}
+                  value={editShirtNumber}
+                  onChange={(e) => setEditShirtNumber(e.target.value)}
+                  placeholder="e.g. 9"
+                  className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
+
           <div>
-            <label htmlFor="edit-bio" className="mb-1 block text-xs text-slate-400">
+            <label htmlFor="edit-bio" className="mb-1 block text-xs font-semibold text-slate-600">
               Bio
             </label>
             <textarea
@@ -517,18 +739,118 @@ export function ProfileView({ profileId }: { profileId?: string }) {
               rows={3}
               value={editBio}
               onChange={(e) => setEditBio(e.target.value)}
-              className="w-full rounded-2xl border border-slate-700 bg-[#070b14] p-3 text-sm text-white focus:border-emerald-400 focus:outline-none"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={saving}
-            className="w-full min-h-[48px] rounded-2xl bg-emerald-500 text-sm font-extrabold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+            className="w-full min-h-[48px] rounded-2xl bg-[#c8102e] text-sm font-extrabold text-white hover:bg-[#a50d26] disabled:opacity-50"
           >
             {saving ? "Saving..." : "Save Changes"}
           </button>
         </form>
+      </BottomSheet>
+
+      <BottomSheet
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title="Member Options"
+      >
+        <div className="space-y-2 pb-2">
+          {blockedByMe ? (
+            <button
+              type="button"
+              disabled={blockPending}
+              onClick={async () => {
+                if (!targetId) return;
+                setBlockPending(true);
+                try {
+                  const res = await fetch(`/api/users/${targetId}/block`, {
+                    method: "DELETE",
+                  });
+                  const json = await res.json();
+                  if (!res.ok || !json.ok) {
+                    showToast(json.error || "Could not unblock", "error");
+                    return;
+                  }
+                  setBlockedByMe(false);
+                  setMenuOpen(false);
+                  showToast("User unblocked", "success");
+                } finally {
+                  setBlockPending(false);
+                }
+              }}
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-800 hover:bg-slate-50"
+            >
+              <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              Unblock {activeProfile?.name || "user"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                setConfirmBlockOpen(true);
+              }}
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 text-sm font-bold text-rose-700 hover:bg-rose-100"
+            >
+              <Ban className="h-4 w-4" />
+              Block user
+            </button>
+          )}
+        </div>
+      </BottomSheet>
+
+      <BottomSheet
+        open={confirmBlockOpen}
+        onClose={() => setConfirmBlockOpen(false)}
+        title={`Block ${activeProfile?.name || "user"}?`}
+      >
+        <div className="space-y-4 pb-2">
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Blocked people can&apos;t message you and won&apos;t see your posts.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmBlockOpen(false)}
+              className="flex-1 min-h-[46px] rounded-2xl border border-slate-200 bg-white text-sm font-bold text-slate-700"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={blockPending}
+              onClick={async () => {
+                if (!targetId) return;
+                setBlockPending(true);
+                try {
+                  const res = await fetch(`/api/users/${targetId}/block`, {
+                    method: "POST",
+                  });
+                  const json = await res.json();
+                  if (!res.ok || !json.ok) {
+                    showToast(json.error || "Failed to block user", "error");
+                    return;
+                  }
+                  setBlockedByMe(true);
+                  setIsFollowing(false);
+                  setFollowsBack(false);
+                  setConfirmBlockOpen(false);
+                  showToast(`Blocked ${activeProfile?.name || "user"}`, "info");
+                  await loadProfileData();
+                } finally {
+                  setBlockPending(false);
+                }
+              }}
+              className="flex-1 min-h-[46px] rounded-2xl bg-[#c8102e] text-sm font-extrabold text-white hover:bg-[#a50d26] disabled:opacity-50"
+            >
+              {blockPending ? "Blocking..." : "Block"}
+            </button>
+          </div>
+        </div>
       </BottomSheet>
     </AppShell>
   );

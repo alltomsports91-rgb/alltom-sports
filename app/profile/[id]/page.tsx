@@ -14,8 +14,8 @@ export default function UserProfilePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh bg-[#070b14] p-4 max-w-[430px] mx-auto">
-          <Skeleton className="h-44 w-full rounded-3xl" />
+        <div className="min-h-dvh bg-[#f5f6f8] p-4 max-w-[430px] mx-auto">
+          <Skeleton className="h-44 w-full rounded-2xl" />
         </div>
       }
     >

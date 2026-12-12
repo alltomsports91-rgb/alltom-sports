@@ -1,18 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
-  --background: #070b14;
-  --surface: #101726;
-  --surface-elevated: #172136;
-  --border: rgba(148, 163, 184, 0.14);
-  --foreground: #f8fafc;
-  --muted: #94a3b8;
-  --accent: #22c55e;
-  --accent-bright: #4ade80;
-  --accent-contrast: #052e16;
-  --orange: #fb923c;
-  scrollbar-color: #334155 #0b1120;
+  color-scheme: light;
+  --background: #f5f6f8;
+  --surface: #ffffff;
+  --surface-elevated: #f8fafc;
+  --border: #e5e7eb;
+  --foreground: #0f172a;
+  --muted: #64748b;
+  --accent: #c8102e;
+  --accent-hover: #a50d26;
+  --accent-soft: #fef2f2;
+  scrollbar-color: #cbd5e1 #f5f6f8;
 }
 
 @theme inline {
@@ -44,8 +43,8 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgba(3, 7, 18, 0.72);
-  backdrop-filter: blur(4px);
+  background-color: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(3px);
 }
 
 /* Hide scrollbars cleanly in horizontal chip rows & reels */

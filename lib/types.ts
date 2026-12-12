@@ -1,4 +1,4 @@
-export type UserRole = "fan" | "player" | "coach" | "org";
+export type UserRole = "fan" | "player" | "coach" | "organizer";
 
 export interface Team {
   id: string;
@@ -14,6 +14,8 @@ export interface Profile {
   avatar_url: string | null;
   bio: string | null;
   team_id: string | null;
+  position?: string | null;
+  shirt_number?: number | null;
   points_balance: number;
   lifetime_points: number;
   created_at: string;
@@ -29,6 +31,7 @@ export interface Post {
   is_reel: boolean;
   is_announcement: boolean;
   is_pinned: boolean;
+  match_id?: string | null;
   created_at: string;
   author?: Profile;
   likes_count?: number;
@@ -56,8 +59,14 @@ export interface Match {
   away_score: number | null;
   summary: string | null;
   team_stats: Record<string, { home: number; away: number }>;
+  referee?: string | null;
+  attendance?: number | null;
+  competition?: string | null;
+  player_of_match_id?: string | null;
+  pom_reason?: string | null;
   home_team?: Team;
   away_team?: Team;
+  player_of_match?: Profile | null;
 }
 
 export interface PlayerStat {
@@ -65,10 +74,92 @@ export interface PlayerStat {
   match_id: string;
   player_name: string;
   team_id: string;
+  position?: string | null;
+  minutes?: number | null;
+  player_id?: string | null;
   goals: number;
   assists: number;
   rating: number;
   team?: Team;
+  player?: Profile | null;
+}
+
+export type MatchEventType =
+  | "goal"
+  | "penalty"
+  | "own_goal"
+  | "assist"
+  | "yellow"
+  | "red"
+  | "sub_in"
+  | "sub_out";
+
+export interface MatchEvent {
+  id: string;
+  match_id: string;
+  minute: number;
+  type: MatchEventType;
+  team_id: string;
+  player_name: string;
+  player_id?: string | null;
+  related_player_name?: string | null;
+  note?: string | null;
+  created_at: string;
+}
+
+export interface MatchTeamStats {
+  match_id: string;
+  team_id: string;
+  possession: number;
+  shots: number;
+  shots_on_target: number;
+  passes: number;
+  pass_accuracy: number;
+  corners: number;
+  fouls: number;
+  yellow_cards: number;
+  red_cards: number;
+  offsides: number;
+}
+
+export interface LineupPlayer {
+  id: string;
+  match_id: string;
+  team_id: string;
+  player_name: string;
+  position: string;
+  is_starter: boolean;
+  shirt_number: number | null;
+}
+
+export interface MatchAvailability {
+  match_id: string;
+  player_id: string;
+  status: "playing" | "not_playing";
+  reason?: string | null;
+  responded_at: string;
+  player?: Profile;
+}
+
+export interface MatchRating {
+  match_id: string;
+  user_id: string;
+  stars: number;
+}
+
+export interface MatchVote {
+  match_id: string;
+  user_id: string;
+  player_name: string;
+}
+
+export interface MatchComment {
+  id: string;
+  match_id: string;
+  user_id: string;
+  body: string;
+  created_at: string;
+  author?: Profile;
 }
 
 export interface Training {
@@ -83,27 +174,85 @@ export interface Training {
   team?: Team;
 }
 
+export type ChatRoomType =
+  | "team"
+  | "team_announce"
+  | "dm"
+  | "friend_dm"
+  | "match"
+  | "clan"
+  | "official"
+  | "coaches_desk";
+
 export interface ChatRoom {
   id: string;
   name: string;
-  type: "team" | "clan";
+  type: ChatRoomType;
   team_id: string | null;
+  match_id?: string | null;
+  dm_key?: string | null;
+  avatar_url?: string | null;
   description: string | null;
   is_public: boolean;
+  opens_at?: string | null;
+  closes_at?: string | null;
   created_by: string | null;
   created_at: string;
   team?: Team | null;
+  match?: Match | null;
 }
+
+export interface RoomMember {
+  room_id: string;
+  user_id: string;
+  member_role: "admin" | "member" | "read_only";
+  joined_at: string;
+  user?: Profile;
+}
+
+export interface MessageReaction {
+  message_id: string;
+  user_id: string;
+  emoji: string;
+}
+
+export type MessageKind = "text" | "image" | "system" | "poll";
 
 export interface Message {
   id: string;
   room_id: string;
-  sender_id: string;
+  sender_id: string | null;
+  kind?: MessageKind;
   body: string | null;
   image_url: string | null;
+  reply_to?: string | null;
   is_pinned: boolean;
   created_at: string;
-  sender?: Profile;
+  deleted_at?: string | null;
+  sender?: Profile | null;
+  reply_message?: {
+    id: string;
+    sender_id: string | null;
+    body: string | null;
+    kind?: MessageKind;
+    deleted_at?: string | null;
+    sender?: Pick<Profile, "id" | "name"> | null;
+  } | null;
+  reactions?: MessageReaction[];
+}
+
+export interface RoomRead {
+  room_id: string;
+  user_id: string;
+  last_read_at: string;
+}
+
+export interface RoomMute {
+  id?: string;
+  room_id: string;
+  user_id: string;
+  muted_until: string;
+  muted_by: string | null;
 }
 
 export interface Product {
@@ -146,6 +295,7 @@ export interface NotificationItem {
   id: string;
   user_id: string;
   text: string;
+  type?: string | null;
   link: string | null;
   read: boolean;
   created_at: string;

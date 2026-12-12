@@ -2,14 +2,23 @@
 
 A mobile-first social & fan-engagement web app built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase** (Auth, Postgres, Realtime, Storage), and **Zustand**.
 
+## 4 Roles & Permissions
+
+- **Fan** (`fan`): Post, reels, like, comment, follow, chat, buy merch, rate matches, vote Player of the Match, and scan QR codes for points.
+- **Player** (`player`): All fan features plus answer **Playing / Not playing** availability for upcoming team matches and showcase position & shirt number on their profile.
+- **Coach** (`coach`): Manage team trainings, lineups, match stats, events, player stats, Player of the Match, match summaries, create official team chat rooms, post announcements, view squad availability, and nudge non-responders.
+- **Organizer** (`organizer`): Create/edit/delete match fixtures, generate event QR codes, manage Store products, view all club orders, post announcements, moderate chats/posts, and view availability for both teams.
+
+Single source of truth for permissions: [`lib/permissions.ts`](lib/permissions.ts).
+
 ## Features
 
-- **Wall & Reels (`/wall`, `/create`)**: Instagram-style posts feed with pinned Official admin announcements, optimistic likes, comments bottom sheet, realtime posts, and a vertical scroll-snap Reels video player with tap-to-unmute.
-- **Event QR & Wallet (`/scan`, `/admin/qr`, Wallet Sheet)**: Admins generate scannable QR codes with PNG export; fans scan with camera (`html5-qrcode`) or manual token entry to earn points atomically. Wallet tracks Bronze/Silver/Gold tier, points ledger, and redeemable store coupons.
-- **Store & Mock Checkout (`/store`, `/store/cart`, `/store/checkout`, `/store/orders`)**: Category filters, product detail sheet with sizes, Zustand-persisted cart, coupon + points discounts (`100 pts = Rs 10 off`, capped at 20% of subtotal), mock card payment, atomic order placement, and order history.
-- **Profiles, Follows & Notifications (`/profile`, `/profile/[id]`, `/notifications`)**: Member profiles, tier badges, follow/unfollow, post/reel grids, avatar upload, and realtime notification bell.
-- **Schedule & Stats (`/schedule`, `/schedule/[matchId]`)**: Matches & Training tabs, filters, reminders, match scoreboards, team stat bars, player stat tables, top performer highlight, Share to Wall, and admin event/result forms.
-- **Chats (`/chats`, `/chats/[roomId]`)**: Official Team rooms & Fan Clans, room discovery, live Realtime messaging, image attachments, pinned messages, and admin moderation.
+- **Wall & Reels (`/wall`, `/create`)**: Instagram-style posts feed with pinned Official announcements, optimistic likes, comments sheet, realtime posts, and a vertical scroll-snap Reels video player.
+- **Event QR & Wallet (`/scan`, `/admin/qr`, Wallet Sheet)**: Organizers generate scannable QR codes with PNG export; fans & players scan with camera or manual token entry to earn points atomically.
+- **Store & Mock Checkout (`/store`, `/store/manage`, `/store/cart`, `/store/checkout`, `/store/orders`)**: Category filters, product detail sheet, organizer catalog management, Zustand cart, coupon + points discounts (`100 pts = Rs 10 off`, capped at 20% of subtotal), mock card payment, and order history.
+- **Profiles, Follows & Notifications (`/profile`, `/profile/[id]`, `/notifications`)**: Role badges (blue Fan, green Player, red Coach, purple Organizer), player position & shirt #, follow/unfollow, and realtime notifications.
+- **Schedule, Availability & Match Stats (`/schedule`, `/schedule/[matchId]`)**: Matches & Training tabs, **Playing / Not playing** availability with reasons + live coach/organizer summary sheets + Nudge alerts + `/api/cron/availability-reminders`, and full 5-tab completed Match Stats & Summary (`Summary | Timeline | Stats | Players | Fans`).
+- **Chats (`/chats`, `/chats/[roomId]`)**: 7-room role-based chat system (`official`, `team`, `team_announce`, `dm`, `match`, `clan`, `coaches_desk`) with single-source permission matrix ([`lib/chatPermissions.ts`](lib/chatPermissions.ts)), live Realtime messaging, unread tracking (`room_reads`), emoji reactions, quote replies, image sharing, soft delete, pins, user mutes, reports, 5s match slow mode, and profanity filtering.
 
 ## Environment Variables
 
@@ -23,17 +32,17 @@ Required variables:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY` (server-only, never exposed to the client)
+- Optional: `CRON_SECRET` (if calling `/api/cron/availability-reminders` via scheduled cron)
 
 ## Database & Seed Setup
 
-1. Open your Supabase project's **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql).
-   - Creates all 22 tables, indexes, RLS policies, notification triggers, atomic RPCs (`redeem_qr_code`, `redeem_coupon`, `create_order_atomic`, `reward_post_points`), Realtime publication entries, and public Storage buckets (`posts`, `avatars`, `products`).
-2. Seed the demo users & rich sample data:
+1. Open your Supabase project's **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql) (if setting up fresh).
+2. Run [`supabase/migrations/roles_availability.sql`](supabase/migrations/roles_availability.sql) and [`supabase/migrations/chat_system.sql`](supabase/migrations/chat_system.sql) in order in the **SQL Editor** (both are idempotent; adds Match Stats, 4-role permissions, `match_availability`, and the 7-room chat system).
+3. Seed the demo users, squad players, match stats, and availability data:
    ```bash
    npm install
    npm run seed
    ```
-   *(Optionally, you can also run [`supabase/seed.sql`](supabase/seed.sql) directly in the SQL Editor for teams, matches, trainings, coupons, and products.)*
 
 ## Running Locally
 
@@ -43,18 +52,17 @@ npm run dev
 
 Open `http://localhost:3000` (best viewed in mobile viewport ~390px or desktop centered frame).
 
-## Demo Credentials
+## Demo Credentials (password: `demo1234`)
 
 - **Demo Fan**: `fan@demo.com` / `demo1234` *(150 starter points)*
-- **Demo Coach (Admin)**: `coach@demo.com` / `demo1234`
+- **Demo Player**: `player@demo.com` / `demo1234` *(Apex Strikers #8 MID)*
+- **Demo Coach**: `coach@demo.com` / `demo1234` *(Apex Strikers Coach)*
+- **Demo Organizer**: `organizer@demo.com` / `demo1234` *(Fixtures, QR & Store)*
 - **Active Demo QR Token**: `FANZONE50` *(+50 points)*
 
 ## Hackathon Demo Flow
 
-1. Login as **Demo Coach** (`Login as demo coach`), post an announcement on `/create`, and generate a 50-point QR code on `/admin/qr`.
-2. In a second browser/incognito session, login as **Demo Fan** (`Login as demo fan`) and confirm the announcement appears live on `/wall`.
-3. Open `/scan`, scan or manually enter the QR token (`FANZONE50` or the newly generated token) to earn `+50 points`; scanning again reports `"already scanned"`.
-4. Open `/store`, add a jersey to the cart, proceed to `/store/checkout`, toggle **Use points**, complete the mock payment, and verify the order confirmation & updated wallet balance.
-5. Open `/schedule`, tap a completed match to view score, summary, team stats, and player stats.
-6. Open `/chats`, enter a team room, send a message, and see it live in the second session.
-7. Create a post/reel in `/create`, follow another member from `/wall`, and see profile counts update.
+1. Tap **Demo Player** on `/login`, open **Schedule**, and answer **Not playing** (with reason `Injury`) or **Playing** on the next Apex Strikers match.
+2. In a second session, tap **Demo Coach** — see the notification bell alert, tap the `"playing · out · no reply"` summary pill to open the **Availability** sheet, and **Nudge** a no-reply player.
+3. Tap **Demo Organizer** — create/edit a match fixture on **Schedule**, generate a 50-point QR on `/admin/qr`, and manage products or inspect **All Club Orders** in **Store**.
+4. Tap **Demo Fan** — scan `FANZONE50` on `/scan`, open a completed match on **Schedule** to view **Summary | Timeline | Stats | Players | Fans**, rate & vote POTM for bonus points, and redeem a Store item with points.

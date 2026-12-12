@@ -2,11 +2,59 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Flame, Shield, Trophy, UserCheck } from "lucide-react";
+import {
+  CalendarCog,
+  ClipboardList,
+  Flame,
+  HeartHandshake,
+  Shield,
+  Shirt,
+  Trophy,
+  UserCheck,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/ToastProvider";
-import type { Team } from "@/lib/types";
+import type { Team, UserRole } from "@/lib/types";
 import { isSupabaseConfigured } from "@/lib/utils";
+
+const SIGNUP_ROLES: {
+  id: UserRole;
+  label: string;
+  desc: string;
+  accent: string;
+  Icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  {
+    id: "fan",
+    label: "Fan",
+    desc: "Follow clubs, scan QR points & vote POTM",
+    accent: "border-blue-500 bg-blue-50/70 text-blue-700",
+    Icon: HeartHandshake,
+  },
+  {
+    id: "player",
+    label: "Player",
+    desc: "Get match availability requests & show stats",
+    accent: "border-emerald-500 bg-emerald-50/70 text-emerald-700",
+    Icon: Shirt,
+  },
+  {
+    id: "coach",
+    label: "Coach",
+    desc: "Manage squad lineups, trainings & match stats",
+    accent: "border-[#c8102e] bg-red-50/70 text-[#c8102e]",
+    Icon: ClipboardList,
+  },
+  {
+    id: "organizer",
+    label: "Organizer",
+    desc: "Run fixtures, QR codes & the club store",
+    accent: "border-purple-500 bg-purple-50/70 text-purple-700",
+    Icon: CalendarCog,
+  },
+];
+
+const PLAYER_POSITIONS = ["GK", "DEF", "MID", "FWD"];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,8 +65,10 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const [role, setRole] = useState<"fan" | "player" | "coach" | "org">("fan");
+  const [role, setRole] = useState<UserRole>("fan");
   const [teamId, setTeamId] = useState("");
+  const [position, setPosition] = useState("MID");
+  const [shirtNumber, setShirtNumber] = useState("");
   const [teams, setTeams] = useState<Team[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -60,6 +110,16 @@ export default function LoginPage() {
           showToast("Please enter your display name.", "error");
           return;
         }
+        if ((role === "player" || role === "coach") && !teamId) {
+          showToast("Please choose your team.", "error");
+          return;
+        }
+
+        const parsedShirt =
+          role === "player" && shirtNumber.trim()
+            ? Math.max(1, Math.min(99, Number(shirtNumber) || 0))
+            : null;
+
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -67,7 +127,9 @@ export default function LoginPage() {
             data: {
               name: name.trim(),
               role,
-              team_id: teamId || null,
+              team_id: role === "organizer" ? null : teamId || null,
+              position: role === "player" ? position : null,
+              shirt_number: parsedShirt,
             },
           },
         });
@@ -102,12 +164,12 @@ export default function LoginPage() {
       });
       if (error) {
         showToast(
-          `${error.message}. Run \`npm run seed\` after applying schema.sql.`,
+          `${error.message}. Make sure you ran supabase/migrations/roles_availability.sql and npm run seed!`,
           "error"
         );
         return;
       }
-      showToast(`Logged in as ${label}!`, "success");
+      showToast(`Signed in as ${label}`, "success");
       router.push("/wall");
       router.refresh();
     } finally {
@@ -116,237 +178,327 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-dvh w-full bg-[#04070e] flex justify-center">
-      <div className="flex min-h-dvh w-full max-w-[430px] flex-col justify-between bg-[#070b14] px-5 py-8 md:border-x md:border-slate-800/70">
+    <div className="min-h-dvh w-full bg-[#e5e7eb] flex justify-center">
+      <div className="flex min-h-dvh w-full max-w-[430px] flex-col justify-between bg-[#f5f6f8] shadow-xl">
         <div>
-          {/* Hero Brand */}
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-lime-500 text-lg font-black text-slate-950 shadow-lg shadow-emerald-500/25">
-              FZ
+          {/* Top Crimson Hero */}
+          <div className="bg-[#c8102e] px-5 pb-8 pt-10 text-white shadow-md rounded-b-[28px]">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider">
+              <Trophy className="h-3.5 w-3.5" />
+              Sports Community
             </div>
-            <div>
-              <h1 className="text-2xl font-black tracking-tight text-white">
-                Fan<span className="text-emerald-400">Zone</span>
-              </h1>
-              <p className="text-xs text-slate-400">
-                Matchdays, Squads & Fan Rewards
-              </p>
-            </div>
+            <h1 className="mt-3 text-3xl font-black tracking-tight uppercase">
+              FANZONE
+            </h1>
+            <p className="mt-1 text-sm text-white/90">
+              Matchday feeds, squad availability, live rooms, QR rewards & merch.
+            </p>
           </div>
 
-          {!configured && (
-            <div className="mt-5 rounded-2xl border border-orange-500/40 bg-orange-950/30 p-3.5 text-xs text-orange-200">
-              <p className="font-bold text-orange-300">Setup Required</p>
-              <p className="mt-1 leading-relaxed">
-                Copy <code className="text-white">.env.local.example</code> to{" "}
-                <code className="text-white">.env.local</code>, add your Supabase
-                project keys, run <code className="text-white">supabase/schema.sql</code>,
-                and run <code className="text-white">npm run seed</code>.
-              </p>
-            </div>
-          )}
-
-          {/* Mode Toggle */}
-          <div className="mt-7 grid grid-cols-2 rounded-2xl border border-slate-800 bg-[#101726] p-1">
-            <button
-              type="button"
-              onClick={() => setMode("login")}
-              className={`min-h-[44px] rounded-xl text-sm font-bold transition ${
-                mode === "login"
-                  ? "bg-emerald-500 text-slate-950 shadow"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("signup")}
-              className={`min-h-[44px] rounded-xl text-sm font-bold transition ${
-                mode === "signup"
-                  ? "bg-emerald-500 text-slate-950 shadow"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              Create Account
-            </button>
-          </div>
-
-          {/* Auth Form */}
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            {mode === "signup" && (
-              <>
-                <div>
-                  <label
-                    htmlFor="signup-name"
-                    className="mb-1.5 block text-xs font-semibold text-slate-300"
-                  >
-                    Full Name
-                  </label>
-                  <input
-                    id="signup-name"
-                    type="text"
-                    required
-                    autoComplete="name"
-                    placeholder="Alex Morgan"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full min-h-[46px] rounded-2xl border border-slate-800 bg-[#101726] px-4 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label
-                      htmlFor="signup-role"
-                      className="mb-1.5 block text-xs font-semibold text-slate-300"
-                    >
-                      Role
-                    </label>
-                    <select
-                      id="signup-role"
-                      value={role}
-                      onChange={(e) =>
-                        setRole(e.target.value as "fan" | "player" | "coach" | "org")
-                      }
-                      className="w-full min-h-[46px] rounded-2xl border border-slate-800 bg-[#101726] px-3 text-sm text-white focus:border-emerald-400 focus:outline-none"
-                    >
-                      <option value="fan">Fan</option>
-                      <option value="player">Player</option>
-                      <option value="coach">Coach (Admin)</option>
-                      <option value="org">Club / Org (Admin)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="signup-team"
-                      className="mb-1.5 block text-xs font-semibold text-slate-300"
-                    >
-                      Favorite Team
-                    </label>
-                    <select
-                      id="signup-team"
-                      value={teamId}
-                      onChange={(e) => setTeamId(e.target.value)}
-                      className="w-full min-h-[46px] rounded-2xl border border-slate-800 bg-[#101726] px-3 text-sm text-white focus:border-emerald-400 focus:outline-none"
-                    >
-                      <option value="">Optional</option>
-                      {teams.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </>
+          <div className="px-5 pt-5">
+            {!configured && (
+              <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-900">
+                <p className="font-bold text-[#c8102e]">Setup Required</p>
+                <p className="mt-1 leading-relaxed">
+                  Copy <code>.env.local.example</code> to <code>.env.local</code>, add
+                  your Supabase project keys, run migrations, and run <code>npm run seed</code>.
+                </p>
+              </div>
             )}
 
-            <div>
-              <label
-                htmlFor="auth-email"
-                className="mb-1.5 block text-xs font-semibold text-slate-300"
-              >
-                Email
-              </label>
-              <input
-                id="auth-email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full min-h-[46px] rounded-2xl border border-slate-800 bg-[#101726] px-4 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="auth-password"
-                className="mb-1.5 block text-xs font-semibold text-slate-300"
-              >
-                Password
-              </label>
-              <input
-                id="auth-password"
-                type="password"
-                required
-                minLength={6}
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full min-h-[46px] rounded-2xl border border-slate-800 bg-[#101726] px-4 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full min-h-[48px] rounded-2xl bg-emerald-500 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50"
-            >
-              {submitting
-                ? "Please wait..."
-                : mode === "login"
-                ? "Sign In"
-                : "Join FanZone"}
-            </button>
-          </form>
-
-          {/* Instant Demo Buttons */}
-          <div className="mt-7">
-            <div className="relative flex items-center py-2">
-              <div className="flex-grow border-t border-slate-800" />
-              <span className="mx-3 shrink text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Instant Hackathon Demo
-              </span>
-              <div className="flex-grow border-t border-slate-800" />
-            </div>
-
-            <div className="mt-3 grid grid-cols-1 gap-2.5">
+            {/* Mode Toggle */}
+            <div className="grid grid-cols-2 rounded-2xl border border-slate-200 bg-white p-1 shadow-xs">
               <button
                 type="button"
-                disabled={submitting}
-                onClick={() => handleDemoLogin("fan@demo.com", "Demo Fan (Jordan)")}
-                className="flex min-h-[48px] items-center justify-between rounded-2xl border border-sky-500/30 bg-sky-950/25 px-4 text-left transition hover:bg-sky-950/40 disabled:opacity-50"
+                onClick={() => setMode("login")}
+                className={`min-h-[44px] rounded-xl text-sm font-bold transition ${
+                  mode === "login"
+                    ? "bg-[#c8102e] text-white shadow"
+                    : "text-slate-500 hover:text-slate-900"
+                }`}
               >
-                <div className="flex items-center gap-3">
-                  <UserCheck className="h-5 w-5 text-sky-400" />
-                  <div>
-                    <p className="text-sm font-bold text-white">Login as demo fan</p>
-                    <p className="text-[11px] text-slate-400">
-                      fan@demo.com • 150 pts starter wallet
-                    </p>
-                  </div>
-                </div>
-                <Flame className="h-4 w-4 text-sky-400" />
+                Sign In
               </button>
-
               <button
                 type="button"
-                disabled={submitting}
-                onClick={() => handleDemoLogin("coach@demo.com", "Demo Coach (Alex)")}
-                className="flex min-h-[48px] items-center justify-between rounded-2xl border border-orange-500/30 bg-orange-950/25 px-4 text-left transition hover:bg-orange-950/40 disabled:opacity-50"
+                onClick={() => setMode("signup")}
+                className={`min-h-[44px] rounded-xl text-sm font-bold transition ${
+                  mode === "signup"
+                    ? "bg-[#c8102e] text-white shadow"
+                    : "text-slate-500 hover:text-slate-900"
+                }`}
               >
-                <div className="flex items-center gap-3">
-                  <Shield className="h-5 w-5 text-orange-400" />
+                Create Account
+              </button>
+            </div>
+
+            {/* Auth Form */}
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+              {mode === "signup" && (
+                <>
                   <div>
-                    <p className="text-sm font-bold text-white">Login as demo coach</p>
-                    <p className="text-[11px] text-slate-400">
-                      coach@demo.com • Admin permissions
+                    <label
+                      htmlFor="signup-name"
+                      className="mb-1.5 block text-xs font-bold text-slate-700"
+                    >
+                      Full Name
+                    </label>
+                    <input
+                      id="signup-name"
+                      type="text"
+                      required
+                      autoComplete="name"
+                      placeholder="Alex Morgan"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#c8102e] focus:outline-none"
+                    />
+                  </div>
+
+                  {/* 4 Selectable Role Cards */}
+                  <div>
+                    <span className="mb-2 block text-xs font-bold text-slate-700">
+                      Choose your role
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {SIGNUP_ROLES.map((item) => {
+                        const selected = role === item.id;
+                        const Icon = item.Icon;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setRole(item.id)}
+                            className={`min-h-[82px] rounded-2xl border-2 p-3 text-left transition flex flex-col justify-between ${
+                              selected
+                                ? item.accent
+                                : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-xs font-extrabold">{item.label}</span>
+                              <Icon className="h-4 w-4 shrink-0" />
+                            </div>
+                            <p className="text-[10px] leading-snug opacity-85 mt-1">
+                              {item.desc}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Team selector: Required for Player & Coach, Optional for Fan, Hidden for Organizer */}
+                  {role !== "organizer" && (
+                    <div>
+                      <label
+                        htmlFor="signup-team"
+                        className="mb-1.5 block text-xs font-bold text-slate-700"
+                      >
+                        {role === "fan" ? "Favorite Team (Optional)" : "Your Team"}
+                      </label>
+                      <select
+                        id="signup-team"
+                        required={role === "player" || role === "coach"}
+                        value={teamId}
+                        onChange={(e) => setTeamId(e.target.value)}
+                        className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
+                      >
+                        <option value="">
+                          {role === "fan" ? "Select a favorite team (optional)" : "Select your team"}
+                        </option>
+                        {teams.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {/* Player Position & Shirt Number */}
+                  {role === "player" && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label
+                          htmlFor="signup-pos"
+                          className="mb-1.5 block text-xs font-bold text-slate-700"
+                        >
+                          Position (Optional)
+                        </label>
+                        <select
+                          id="signup-pos"
+                          value={position}
+                          onChange={(e) => setPosition(e.target.value)}
+                          className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
+                        >
+                          {PLAYER_POSITIONS.map((pos) => (
+                            <option key={pos} value={pos}>
+                              {pos}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="signup-shirt"
+                          className="mb-1.5 block text-xs font-bold text-slate-700"
+                        >
+                          Shirt # (Optional)
+                        </label>
+                        <input
+                          id="signup-shirt"
+                          type="number"
+                          min={1}
+                          max={99}
+                          placeholder="e.g. 11"
+                          value={shirtNumber}
+                          onChange={(e) => setShirtNumber(e.target.value)}
+                          className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#c8102e] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              <div>
+                <label
+                  htmlFor="auth-email"
+                  className="mb-1.5 block text-xs font-bold text-slate-700"
+                >
+                  Email
+                </label>
+                <input
+                  id="auth-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#c8102e] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="auth-password"
+                  className="mb-1.5 block text-xs font-bold text-slate-700"
+                >
+                  Password
+                </label>
+                <input
+                  id="auth-password"
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#c8102e] focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full min-h-[48px] rounded-2xl bg-[#c8102e] text-sm font-extrabold text-white shadow-md transition hover:bg-[#a50d26] disabled:opacity-50"
+              >
+                {submitting
+                  ? "Please wait..."
+                  : mode === "login"
+                  ? "Sign In"
+                  : "Join FanZone"}
+              </button>
+            </form>
+
+            {/* 4 Instant Demo Buttons */}
+            <div className="mt-7">
+              <div className="relative flex items-center py-2">
+                <div className="flex-grow border-t border-slate-200" />
+                <span className="mx-3 shrink text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Instant Demo Access
+                </span>
+                <div className="flex-grow border-t border-slate-200" />
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => handleDemoLogin("fan@demo.com", "Demo Fan")}
+                  className="flex min-h-[54px] items-center gap-2.5 rounded-2xl border border-blue-200 bg-blue-50/70 px-3 text-left shadow-xs transition hover:bg-blue-50 disabled:opacity-50"
+                >
+                  <UserCheck className="h-5 w-5 text-blue-600 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-slate-900 truncate">
+                      Demo Fan
+                    </p>
+                    <p className="text-[10px] text-slate-600 truncate">
+                      QR + Store + Votes
                     </p>
                   </div>
-                </div>
-                <Trophy className="h-4 w-4 text-orange-400" />
-              </button>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => handleDemoLogin("player@demo.com", "Demo Player")}
+                  className="flex min-h-[54px] items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-3 text-left shadow-xs transition hover:bg-emerald-50 disabled:opacity-50"
+                >
+                  <Shirt className="h-5 w-5 text-emerald-600 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-slate-900 truncate">
+                      Demo Player
+                    </p>
+                    <p className="text-[10px] text-slate-600 truncate">
+                      Playing / Not playing
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => handleDemoLogin("coach@demo.com", "Demo Coach")}
+                  className="flex min-h-[54px] items-center gap-2.5 rounded-2xl border border-red-200 bg-red-50/70 px-3 text-left shadow-xs transition hover:bg-red-50 disabled:opacity-50"
+                >
+                  <Shield className="h-5 w-5 text-[#c8102e] shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-slate-900 truncate">
+                      Demo Coach
+                    </p>
+                    <p className="text-[10px] text-slate-600 truncate">
+                      Squad &amp; Match Stats
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => handleDemoLogin("organizer@demo.com", "Demo Organizer")}
+                  className="flex min-h-[54px] items-center gap-2.5 rounded-2xl border border-purple-200 bg-purple-50/70 px-3 text-left shadow-xs transition hover:bg-purple-50 disabled:opacity-50"
+                >
+                  <Flame className="h-5 w-5 text-purple-600 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-slate-900 truncate">
+                      Demo Organizer
+                    </p>
+                    <p className="text-[10px] text-slate-600 truncate">
+                      Fixtures, QR &amp; Store
+                    </p>
+                  </div>
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        <p className="mt-8 text-center text-[11px] text-slate-500">
-          Points are for community engagement & mock merchandise discounts only.
+        <p className="px-5 py-6 text-center text-[11px] text-slate-400">
+          Points are for community engagement &amp; mock merchandise discounts only.
         </p>
       </div>
     </div>

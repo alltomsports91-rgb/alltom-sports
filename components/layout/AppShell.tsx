@@ -19,14 +19,16 @@ export function AppShell({
   noPadding = false,
 }: AppShellProps) {
   return (
-    <div className="min-h-dvh w-full bg-[#04070e] flex justify-center">
-      <div className="relative flex min-h-dvh w-full max-w-[430px] flex-col bg-[#070b14] shadow-2xl shadow-black/80 md:border-x md:border-slate-800/70">
+    <div className="min-h-dvh w-full bg-[#e5e7eb] flex justify-center">
+      <div className="relative flex min-h-dvh w-full max-w-[430px] flex-col bg-[#f5f6f8] shadow-xl md:border-x md:border-slate-200">
         {!hideHeader && <Header />}
         <main className={`flex-1 ${noPadding ? "" : "px-3.5 py-4"}`}>
           {children}
         </main>
         {!hideTabBar && (
-          <Suspense fallback={<div className="h-16 border-t border-slate-800/80 bg-[#070b14]" />}>
+          <Suspense
+            fallback={<div className="h-16 border-t border-slate-200 bg-white" />}
+          >
             <TabBar />
           </Suspense>
         )}

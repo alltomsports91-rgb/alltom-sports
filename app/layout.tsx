@@ -15,14 +15,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FanZone — Sports Community & Rewards",
+  title: "FanZone Sports — Community & Rewards",
   description:
     "Connect with your club, share reels, chat in team rooms, scan event QRs, and earn merch rewards.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "FanZone",
+    title: "FanZone Sports",
   },
 };
 
@@ -30,7 +30,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#070b14",
+  themeColor: "#c8102e",
 };
 
 export default function RootLayout({
@@ -44,9 +44,9 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
-        <meta name="color-scheme" content="dark" />
+        <meta name="color-scheme" content="light" />
       </head>
-      <body className="min-h-full bg-[#04070e] text-slate-100">
+      <body className="min-h-full bg-[#e5e7eb] text-slate-900">
         <ToastProvider>
           <AppProvider>{children}</AppProvider>
         </ToastProvider>

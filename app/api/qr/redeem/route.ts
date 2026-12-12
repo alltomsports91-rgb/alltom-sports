@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { canScanQR } from "@/lib/permissions";
 import { isSupabaseConfigured } from "@/lib/utils";
 
 export async function POST(request: NextRequest) {
@@ -33,6 +34,19 @@ export async function POST(request: NextRequest) {
 
   try {
     const admin = createAdminClient();
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+
+    if (!profile || !canScanQR(profile.role)) {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden: only fans and players can scan QR codes for points." },
+        { status: 403 }
+      );
+    }
+
     const { data, error } = await admin.rpc("redeem_qr_code", {
       p_token: token,
       p_user_id: user.id,

@@ -44,16 +44,32 @@ const TEAM_IDS = {
 };
 
 const DEMO_USERS = [
+  // 4 Primary Demo Accounts (fan, player, coach, organizer)
   {
     email: "fan@demo.com",
     password: "demo1234",
     name: "Jordan Hayes",
     role: "fan",
     team_id: TEAM_IDS.strikers,
+    position: null,
+    shirt_number: null,
     points_balance: 150,
     lifetime_points: 150,
     bio: "Day-one Apex Strikers supporter. Never miss a home kickoff!",
-    avatar_url: "https://picsum.photos/seed/user-fan-demo/200/200",
+    avatar_url: null,
+  },
+  {
+    email: "player@demo.com",
+    password: "demo1234",
+    name: "Tariq Reed",
+    role: "player",
+    team_id: TEAM_IDS.strikers,
+    position: "MID",
+    shirt_number: 8,
+    points_balance: 195,
+    lifetime_points: 280,
+    bio: "#8 Midfielder @ Apex Strikers. Always scanning for the killer pass.",
+    avatar_url: null,
   },
   {
     email: "coach@demo.com",
@@ -61,105 +77,68 @@ const DEMO_USERS = [
     name: "Coach Alex Rivera",
     role: "coach",
     team_id: TEAM_IDS.strikers,
+    position: null,
+    shirt_number: null,
     points_balance: 320,
     lifetime_points: 540,
     bio: "Head Coach @ Apex Strikers. Building tactical discipline and community spirit.",
-    avatar_url: "https://picsum.photos/seed/user-coach-demo/200/200",
+    avatar_url: null,
   },
   {
-    email: "marcus@demo.com",
+    email: "organizer@demo.com",
     password: "demo1234",
-    name: "Marcus Silva",
-    role: "player",
-    team_id: TEAM_IDS.strikers,
-    points_balance: 210,
-    lifetime_points: 310,
-    bio: "#9 Striker for Apex Strikers. Chasing the Golden Boot.",
-    avatar_url: "https://picsum.photos/seed/user-marcus/200/200",
+    name: "Morgan Blake",
+    role: "organizer",
+    team_id: null,
+    position: null,
+    shirt_number: null,
+    points_balance: 400,
+    lifetime_points: 610,
+    bio: "League & Club Organizer. Running fixtures, stadium QR rewards & club store.",
+    avatar_url: null,
   },
-  {
-    email: "leo@demo.com",
-    password: "demo1234",
-    name: "Leo Vance",
-    role: "player",
-    team_id: TEAM_IDS.strikers,
-    points_balance: 180,
-    lifetime_points: 240,
-    bio: "Attacking Midfielder. Love matchday atmosphere!",
-    avatar_url: "https://picsum.photos/seed/user-leo/200/200",
-  },
-  {
-    email: "devon@demo.com",
-    password: "demo1234",
-    name: "Devon Cole",
-    role: "player",
-    team_id: TEAM_IDS.thunder,
-    points_balance: 140,
-    lifetime_points: 190,
-    bio: "Metro Thunder winger. Speed & precision.",
-    avatar_url: "https://picsum.photos/seed/user-devon/200/200",
-  },
-  {
-    email: "noah@demo.com",
-    password: "demo1234",
-    name: "Noah Brooks",
-    role: "player",
-    team_id: TEAM_IDS.wolves,
-    points_balance: 95,
-    lifetime_points: 95,
-    bio: "Harbor Wolves captain. Defend the pack.",
-    avatar_url: "https://picsum.photos/seed/user-noah/200/200",
-  },
-  {
-    email: "priya@demo.com",
-    password: "demo1234",
-    name: "Priya Nair",
-    role: "fan",
-    team_id: TEAM_IDS.strikers,
-    points_balance: 260,
-    lifetime_points: 520,
-    bio: "Ultras North Stand drummer & jersey collector.",
-    avatar_url: "https://picsum.photos/seed/user-priya/200/200",
-  },
-  {
-    email: "sam@demo.com",
-    password: "demo1234",
-    name: "Samira Chen",
-    role: "fan",
-    team_id: TEAM_IDS.thunder,
-    points_balance: 85,
-    lifetime_points: 85,
-    bio: "Away-day traveler and stadium photographer.",
-    avatar_url: "https://picsum.photos/seed/user-samira/200/200",
-  },
-  {
-    email: "kai@demo.com",
-    password: "demo1234",
-    name: "Kai Takahashi",
-    role: "player",
-    team_id: TEAM_IDS.thunder,
-    points_balance: 130,
-    lifetime_points: 200,
-    bio: "Box-to-box #8. See you at Thunder Park.",
-    avatar_url: "https://picsum.photos/seed/user-kai/200/200",
-  },
-  {
-    email: "elena@demo.com",
-    password: "demo1234",
-    name: "Elena Morales",
-    role: "fan",
-    team_id: TEAM_IDS.solar,
-    points_balance: 110,
-    lifetime_points: 160,
-    bio: "Solar United superfan. Weekend match analyst.",
-    avatar_url: "https://picsum.photos/seed/user-elena/200/200",
-  },
+
+  // 10 Other Apex Strikers Squad Players (with positions & shirt numbers)
+  { email: "marcus@demo.com", password: "demo1234", name: "Marcus Silva", role: "player", team_id: TEAM_IDS.strikers, position: "FWD", shirt_number: 9, points_balance: 210, lifetime_points: 310, bio: "#9 Striker for Apex Strikers.", avatar_url: null },
+  { email: "leo@demo.com", password: "demo1234", name: "Leo Vance", role: "player", team_id: TEAM_IDS.strikers, position: "MID", shirt_number: 10, points_balance: 180, lifetime_points: 240, bio: "Attacking Midfielder #10.", avatar_url: null },
+  { email: "adrian@demo.com", password: "demo1234", name: "Adrian Vega", role: "player", team_id: TEAM_IDS.strikers, position: "GK", shirt_number: 1, points_balance: 120, lifetime_points: 180, bio: "Apex Strikers shot-stopper.", avatar_url: null },
+  { email: "jonas@demo.com", password: "demo1234", name: "Jonas Becker", role: "player", team_id: TEAM_IDS.strikers, position: "DEF", shirt_number: 4, points_balance: 105, lifetime_points: 145, bio: "Center-back & vice-captain.", avatar_url: null },
+  { email: "liam@demo.com", password: "demo1234", name: "Liam O'Connor", role: "player", team_id: TEAM_IDS.strikers, position: "DEF", shirt_number: 5, points_balance: 90, lifetime_points: 130, bio: "Aerial presence at the back.", avatar_url: null },
+  { email: "darius@demo.com", password: "demo1234", name: "Darius Wright", role: "player", team_id: TEAM_IDS.strikers, position: "DEF", shirt_number: 2, points_balance: 115, lifetime_points: 165, bio: "Right-back overlapping runner.", avatar_url: null },
+  { email: "andre@demo.com", password: "demo1234", name: "Andre Santos", role: "player", team_id: TEAM_IDS.strikers, position: "DEF", shirt_number: 3, points_balance: 100, lifetime_points: 150, bio: "Left-back set-piece specialist.", avatar_url: null },
+  { email: "henrik@demo.com", password: "demo1234", name: "Henrik Lind", role: "player", team_id: TEAM_IDS.strikers, position: "MID", shirt_number: 6, points_balance: 125, lifetime_points: 175, bio: "Deep-lying playmaker.", avatar_url: null },
+  { email: "yusuf@demo.com", password: "demo1234", name: "Yusuf Hassan", role: "player", team_id: TEAM_IDS.strikers, position: "FWD", shirt_number: 7, points_balance: 135, lifetime_points: 195, bio: "Right winger with pace.", avatar_url: null },
+  { email: "kenji@demo.com", password: "demo1234", name: "Kenji Sato", role: "player", team_id: TEAM_IDS.strikers, position: "FWD", shirt_number: 11, points_balance: 150, lifetime_points: 220, bio: "Inverted winger #11.", avatar_url: null },
+
+  // 10 Rival Metro Thunder Squad Players
+  { email: "devon@demo.com", password: "demo1234", name: "Devon Cole", role: "player", team_id: TEAM_IDS.thunder, position: "FWD", shirt_number: 7, points_balance: 140, lifetime_points: 190, bio: "Metro Thunder winger.", avatar_url: null },
+  { email: "kai@demo.com", password: "demo1234", name: "Kai Takahashi", role: "player", team_id: TEAM_IDS.thunder, position: "MID", shirt_number: 8, points_balance: 130, lifetime_points: 200, bio: "Box-to-box #8.", avatar_url: null },
+  { email: "victor@demo.com", password: "demo1234", name: "Victor Holm", role: "player", team_id: TEAM_IDS.thunder, position: "GK", shirt_number: 1, points_balance: 85, lifetime_points: 115, bio: "Thunder keeper #1.", avatar_url: null },
+  { email: "cole@demo.com", password: "demo1234", name: "Cole Mercer", role: "player", team_id: TEAM_IDS.thunder, position: "DEF", shirt_number: 4, points_balance: 90, lifetime_points: 120, bio: "Thunder defender #4.", avatar_url: null },
+  { email: "mateo@demo.com", password: "demo1234", name: "Mateo Cruz", role: "player", team_id: TEAM_IDS.thunder, position: "DEF", shirt_number: 5, points_balance: 95, lifetime_points: 125, bio: "Center half #5.", avatar_url: null },
+  { email: "benji@demo.com", password: "demo1234", name: "Benji Vance", role: "player", team_id: TEAM_IDS.thunder, position: "DEF", shirt_number: 2, points_balance: 80, lifetime_points: 100, bio: "Fullback #2.", avatar_url: null },
+  { email: "iker@demo.com", password: "demo1234", name: "Iker Solis", role: "player", team_id: TEAM_IDS.thunder, position: "DEF", shirt_number: 3, points_balance: 88, lifetime_points: 118, bio: "Left defender #3.", avatar_url: null },
+  { email: "luca@demo.com", password: "demo1234", name: "Luca Rossi", role: "player", team_id: TEAM_IDS.thunder, position: "MID", shirt_number: 6, points_balance: 92, lifetime_points: 132, bio: "Holding midfielder #6.", avatar_url: null },
+  { email: "toby@demo.com", password: "demo1234", name: "Toby Park", role: "player", team_id: TEAM_IDS.thunder, position: "MID", shirt_number: 10, points_balance: 110, lifetime_points: 160, bio: "Playmaker #10.", avatar_url: null },
+  { email: "jalen@demo.com", password: "demo1234", name: "Jalen Ortiz", role: "player", team_id: TEAM_IDS.thunder, position: "FWD", shirt_number: 9, points_balance: 115, lifetime_points: 170, bio: "Thunder #9.", avatar_url: null },
+
+  // Harbor Wolves Captain
+  { email: "noah@demo.com", password: "demo1234", name: "Noah Brooks", role: "player", team_id: TEAM_IDS.wolves, position: "FWD", shirt_number: 9, points_balance: 95, lifetime_points: 95, bio: "Harbor Wolves captain.", avatar_url: null },
+
+  // 7 Additional Fans (8 Fans Total including fan@demo.com)
+  { email: "priya@demo.com", password: "demo1234", name: "Priya Nair", role: "fan", team_id: TEAM_IDS.strikers, position: null, shirt_number: null, points_balance: 260, lifetime_points: 520, bio: "Ultras North Stand drummer & jersey collector.", avatar_url: null },
+  { email: "sam@demo.com", password: "demo1234", name: "Samira Chen", role: "fan", team_id: TEAM_IDS.thunder, position: null, shirt_number: null, points_balance: 85, lifetime_points: 85, bio: "Away-day traveler and stadium photographer.", avatar_url: null },
+  { email: "elena@demo.com", password: "demo1234", name: "Elena Morales", role: "fan", team_id: TEAM_IDS.solar, position: null, shirt_number: null, points_balance: 110, lifetime_points: 160, bio: "Solar United superfan. Weekend match analyst.", avatar_url: null },
+  { email: "nina@demo.com", password: "demo1234", name: "Nina Patel", role: "fan", team_id: TEAM_IDS.strikers, position: null, shirt_number: null, points_balance: 70, lifetime_points: 90, bio: "Season ticket holder in Section B.", avatar_url: null },
+  { email: "owen@demo.com", password: "demo1234", name: "Owen Brooks", role: "fan", team_id: TEAM_IDS.strikers, position: null, shirt_number: null, points_balance: 130, lifetime_points: 180, bio: "Chant leader & podcast co-host.", avatar_url: null },
+  { email: "zara@demo.com", password: "demo1234", name: "Zara Ali", role: "fan", team_id: TEAM_IDS.wolves, position: null, shirt_number: null, points_balance: 60, lifetime_points: 75, bio: "Harbor Wolves loyal supporter.", avatar_url: null },
+  { email: "finn@demo.com", password: "demo1234", name: "Finn Murphy", role: "fan", team_id: TEAM_IDS.solar, position: null, shirt_number: null, points_balance: 95, lifetime_points: 140, bio: "Matchday collector & scarf trader.", avatar_url: null },
 ];
 
-async function ensureUser(u) {
-  const { data: listData } = await supabase.auth.admin.listUsers({ perPage: 200 });
-  const existing = listData?.users?.find((x) => x.email === u.email);
+async function ensureUser(u, existingUsersMap, schemaCaps) {
+  const existing = existingUsersMap.get(u.email);
   let userId;
+  const dbRole = !schemaCaps.hasOrganizerRole && u.role === "organizer" ? "org" : u.role;
 
   if (existing) {
     userId = existing.id;
@@ -170,8 +149,10 @@ async function ensureUser(u) {
       email_confirm: true,
       user_metadata: {
         name: u.name,
-        role: u.role,
+        role: dbRole,
         team_id: u.team_id,
+        position: u.position,
+        shirt_number: u.shirt_number,
         avatar_url: u.avatar_url,
       },
     });
@@ -179,144 +160,163 @@ async function ensureUser(u) {
     userId = created.user.id;
   }
 
-  await supabase
-    .from("profiles")
-    .upsert({
-      id: userId,
-      name: u.name,
-      role: u.role,
-      team_id: u.team_id,
-      bio: u.bio,
-      avatar_url: u.avatar_url,
-      points_balance: u.points_balance,
-      lifetime_points: u.lifetime_points,
-    });
+  const profilePayload = {
+    id: userId,
+    name: u.name,
+    role: dbRole,
+    team_id: u.team_id,
+    bio: u.bio,
+    avatar_url: u.avatar_url,
+    points_balance: u.points_balance,
+    lifetime_points: u.lifetime_points,
+  };
+  if (schemaCaps.hasPositionCols) {
+    profilePayload.position = u.position ?? null;
+    profilePayload.shirt_number = u.shirt_number ?? null;
+  }
+
+  const { error: profErr } = await supabase.from("profiles").upsert(profilePayload);
+  if (profErr) throw profErr;
 
   return { ...u, id: userId };
 }
 
+function kickoffAt(daysOffset, hour, minute = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + daysOffset);
+  d.setHours(hour, minute, 0, 0);
+  return d.toISOString();
+}
+
 async function seedCatalogAndMatches() {
   const { error: teamsErr } = await supabase.from("teams").upsert([
-    { id: TEAM_IDS.strikers, name: "Apex Strikers", logo_url: "https://picsum.photos/seed/team-strikers/200/200", sport: "Football" },
-    { id: TEAM_IDS.thunder, name: "Metro Thunder", logo_url: "https://picsum.photos/seed/team-thunder/200/200", sport: "Football" },
-    { id: TEAM_IDS.wolves, name: "Harbor Wolves", logo_url: "https://picsum.photos/seed/team-wolves/200/200", sport: "Football" },
-    { id: TEAM_IDS.solar, name: "Solar United", logo_url: "https://picsum.photos/seed/team-solar/200/200", sport: "Football" },
+    { id: TEAM_IDS.strikers, name: "Apex Strikers", logo_url: "/images/team-strikers.svg", sport: "Football" },
+    { id: TEAM_IDS.thunder, name: "Metro Thunder", logo_url: "/images/team-thunder.svg", sport: "Football" },
+    { id: TEAM_IDS.wolves, name: "Harbor Wolves", logo_url: "/images/team-wolves.svg", sport: "Football" },
+    { id: TEAM_IDS.solar, name: "Solar United", logo_url: "/images/team-solar.svg", sport: "Football" },
   ]);
   if (teamsErr) throw teamsErr;
 
-  const { count: matchCount } = await supabase.from("matches").select("*", { count: "exact", head: true });
-  if (!matchCount) {
-    const now = Date.now();
-    const day = 86400000;
-    const matches = [
-      {
-        id: "22222222-2222-2222-2222-222222222201",
-        home_team_id: TEAM_IDS.strikers,
-        away_team_id: TEAM_IDS.thunder,
-        starts_at: new Date(now - 10 * day).toISOString(),
-        venue: "Apex Arena",
-        status: "completed",
-        home_score: 3,
-        away_score: 1,
-        summary: "Apex Strikers dominated possession and scored twice in the second half to seal a statement home victory over Metro Thunder.",
-        team_stats: { possession: { home: 58, away: 42 }, shots: { home: 16, away: 9 }, shots_on_target: { home: 8, away: 3 }, passes: { home: 482, away: 345 }, corners: { home: 7, away: 4 } },
-      },
-      {
-        id: "22222222-2222-2222-2222-222222222202",
-        home_team_id: TEAM_IDS.wolves,
-        away_team_id: TEAM_IDS.strikers,
-        starts_at: new Date(now - 6 * day).toISOString(),
-        venue: "Harbor Stadium",
-        status: "completed",
-        home_score: 2,
-        away_score: 2,
-        summary: "A thrilling end-to-end battle at Harbor Stadium ended level after Strikers equalized in the 88th minute.",
-        team_stats: { possession: { home: 49, away: 51 }, shots: { home: 12, away: 14 }, shots_on_target: { home: 5, away: 6 }, passes: { home: 398, away: 412 }, corners: { home: 5, away: 6 } },
-      },
-      {
-        id: "22222222-2222-2222-2222-222222222203",
-        home_team_id: TEAM_IDS.solar,
-        away_team_id: TEAM_IDS.thunder,
-        starts_at: new Date(now - 2 * day).toISOString(),
-        venue: "Solar Dome",
-        status: "completed",
-        home_score: 1,
-        away_score: 2,
-        summary: "Metro Thunder bounced back with clinical counter-attacking play to claim three points away at Solar Dome.",
-        team_stats: { possession: { home: 54, away: 46 }, shots: { home: 11, away: 13 }, shots_on_target: { home: 4, away: 7 }, passes: { home: 440, away: 376 }, corners: { home: 6, away: 5 } },
-      },
-      {
-        id: "22222222-2222-2222-2222-222222222204",
-        home_team_id: TEAM_IDS.strikers,
-        away_team_id: TEAM_IDS.solar,
-        starts_at: new Date(now + 2 * day).toISOString(),
-        venue: "Apex Arena",
-        status: "upcoming",
-        home_score: null,
-        away_score: null,
-        summary: null,
-        team_stats: {},
-      },
-      {
-        id: "22222222-2222-2222-2222-222222222205",
-        home_team_id: TEAM_IDS.thunder,
-        away_team_id: TEAM_IDS.wolves,
-        starts_at: new Date(now + 5 * day).toISOString(),
-        venue: "Thunder Park",
-        status: "upcoming",
-        home_score: null,
-        away_score: null,
-        summary: null,
-        team_stats: {},
-      },
-      {
-        id: "22222222-2222-2222-2222-222222222206",
-        home_team_id: TEAM_IDS.wolves,
-        away_team_id: TEAM_IDS.solar,
-        starts_at: new Date(now + 9 * day).toISOString(),
-        venue: "Harbor Stadium",
-        status: "upcoming",
-        home_score: null,
-        away_score: null,
-        summary: null,
-        team_stats: {},
-      },
-    ];
-    const { error: mErr } = await supabase.from("matches").upsert(matches);
-    if (mErr) throw mErr;
+  const matches = [
+    {
+      id: "22222222-2222-2222-2222-222222222201",
+      home_team_id: TEAM_IDS.strikers,
+      away_team_id: TEAM_IDS.thunder,
+      starts_at: kickoffAt(-10, 18, 0),
+      venue: "Apex Arena",
+      status: "completed",
+      home_score: 3,
+      away_score: 1,
+      competition: "Premier Cup",
+      referee: "C. Bennett",
+      attendance: 4280,
+      summary:
+        "Apex Strikers controlled the tempo under the floodlights at Apex Arena to claim a deserved 3-1 victory over Metro Thunder. Marcus Silva opened the scoring inside fifteen minutes before Devon Cole briefly pulled the visitors level before halftime. Leo Vance restored the lead after the break from a sweeping counter, and Silva sealed all three points with a composed finish late on.",
+      team_stats: { possession: { home: 58, away: 42 }, shots: { home: 16, away: 9 }, shots_on_target: { home: 8, away: 3 }, passes: { home: 482, away: 345 }, corners: { home: 7, away: 4 } },
+    },
+    {
+      id: "22222222-2222-2222-2222-222222222202",
+      home_team_id: TEAM_IDS.wolves,
+      away_team_id: TEAM_IDS.strikers,
+      starts_at: kickoffAt(-6, 15, 30),
+      venue: "Harbor Stadium",
+      status: "completed",
+      home_score: 2,
+      away_score: 2,
+      competition: "Premier Cup",
+      referee: "A. Morales",
+      attendance: 3640,
+      summary:
+        "Harbor Wolves and Apex Strikers shared the points in a thrilling 2-2 draw packed with late drama at Harbor Stadium. Noah Brooks and Samir Patel fired the hosts ahead twice in front of a roaring home crowd, even after defender Ivan Kolar saw red midway through the second half. Apex Strikers pushed relentlessly against ten men and salvaged a point through Leo Vance's curled 88th-minute strike.",
+      team_stats: { possession: { home: 47, away: 53 }, shots: { home: 11, away: 15 }, shots_on_target: { home: 5, away: 7 }, passes: { home: 384, away: 446 }, corners: { home: 5, away: 6 } },
+    },
+    {
+      id: "22222222-2222-2222-2222-222222222203",
+      home_team_id: TEAM_IDS.solar,
+      away_team_id: TEAM_IDS.thunder,
+      starts_at: kickoffAt(-2, 19, 30),
+      venue: "Solar Dome",
+      status: "completed",
+      home_score: 1,
+      away_score: 2,
+      competition: "City Shield",
+      referee: "R. Kerr",
+      attendance: 3190,
+      summary:
+        "Metro Thunder came from behind at Solar Dome to secure an impressive 2-1 away triumph over Solar United. Elena Morales converted a confident first-half penalty to put the hosts ahead, but Thunder's pace on the break proved decisive after the interval. Devon Cole struck twice from razor-sharp Kai Takahashi through-balls to turn the contest completely around.",
+      team_stats: { possession: { home: 54, away: 46 }, shots: { home: 11, away: 13 }, shots_on_target: { home: 4, away: 7 }, passes: { home: 440, away: 376 }, corners: { home: 6, away: 5 } },
+    },
+    {
+      id: "22222222-2222-2222-2222-222222222204",
+      home_team_id: TEAM_IDS.strikers,
+      away_team_id: TEAM_IDS.solar,
+      starts_at: kickoffAt(2, 18, 0),
+      venue: "Apex Arena",
+      status: "upcoming",
+      home_score: null,
+      away_score: null,
+      competition: "Premier Cup",
+      summary: null,
+      team_stats: {},
+    },
+    {
+      id: "22222222-2222-2222-2222-222222222205",
+      home_team_id: TEAM_IDS.wolves,
+      away_team_id: TEAM_IDS.strikers,
+      starts_at: kickoffAt(5, 19, 45),
+      venue: "Harbor Stadium",
+      status: "upcoming",
+      home_score: null,
+      away_score: null,
+      competition: "Premier Cup",
+      summary: null,
+      team_stats: {},
+    },
+    {
+      id: "22222222-2222-2222-2222-222222222206",
+      home_team_id: TEAM_IDS.thunder,
+      away_team_id: TEAM_IDS.solar,
+      starts_at: kickoffAt(8, 16, 30),
+      venue: "Thunder Park",
+      status: "upcoming",
+      home_score: null,
+      away_score: null,
+      competition: "City Shield",
+      summary: null,
+      team_stats: {},
+    },
+  ];
+  const { error: extCheckErr } = await supabase
+    .from("matches")
+    .select("attendance, competition, referee")
+    .limit(1);
+  const hasExtendedMatches = !extCheckErr;
 
-    const { error: psErr } = await supabase.from("player_stats").insert([
-      { match_id: "22222222-2222-2222-2222-222222222201", player_name: "Marcus Silva", team_id: TEAM_IDS.strikers, goals: 2, assists: 0, rating: 9.1 },
-      { match_id: "22222222-2222-2222-2222-222222222201", player_name: "Leo Vance", team_id: TEAM_IDS.strikers, goals: 1, assists: 1, rating: 8.6 },
-      { match_id: "22222222-2222-2222-2222-222222222201", player_name: "Tariq Reed", team_id: TEAM_IDS.strikers, goals: 0, assists: 2, rating: 8.2 },
-      { match_id: "22222222-2222-2222-2222-222222222201", player_name: "Jonas Becker", team_id: TEAM_IDS.strikers, goals: 0, assists: 0, rating: 7.6 },
-      { match_id: "22222222-2222-2222-2222-222222222201", player_name: "Devon Cole", team_id: TEAM_IDS.thunder, goals: 1, assists: 0, rating: 7.8 },
-      { match_id: "22222222-2222-2222-2222-222222222201", player_name: "Kai Takahashi", team_id: TEAM_IDS.thunder, goals: 0, assists: 1, rating: 7.3 },
-      { match_id: "22222222-2222-2222-2222-222222222202", player_name: "Noah Brooks", team_id: TEAM_IDS.wolves, goals: 1, assists: 1, rating: 8.5 },
-      { match_id: "22222222-2222-2222-2222-222222222202", player_name: "Samir Patel", team_id: TEAM_IDS.wolves, goals: 1, assists: 0, rating: 7.9 },
-      { match_id: "22222222-2222-2222-2222-222222222202", player_name: "Hugo Lindqvist", team_id: TEAM_IDS.wolves, goals: 0, assists: 1, rating: 7.4 },
-      { match_id: "22222222-2222-2222-2222-222222222202", player_name: "Marcus Silva", team_id: TEAM_IDS.strikers, goals: 1, assists: 0, rating: 8.3 },
-      { match_id: "22222222-2222-2222-2222-222222222202", player_name: "Leo Vance", team_id: TEAM_IDS.strikers, goals: 1, assists: 1, rating: 8.8 },
-      { match_id: "22222222-2222-2222-2222-222222222202", player_name: "Tariq Reed", team_id: TEAM_IDS.strikers, goals: 0, assists: 1, rating: 7.7 },
-      { match_id: "22222222-2222-2222-2222-222222222203", player_name: "Devon Cole", team_id: TEAM_IDS.thunder, goals: 2, assists: 0, rating: 9.0 },
-      { match_id: "22222222-2222-2222-2222-222222222203", player_name: "Kai Takahashi", team_id: TEAM_IDS.thunder, goals: 0, assists: 2, rating: 8.4 },
-      { match_id: "22222222-2222-2222-2222-222222222203", player_name: "Mateo Cruz", team_id: TEAM_IDS.thunder, goals: 0, assists: 0, rating: 7.5 },
-      { match_id: "22222222-2222-2222-2222-222222222203", player_name: "Elena Morales", team_id: TEAM_IDS.solar, goals: 1, assists: 0, rating: 8.1 },
-      { match_id: "22222222-2222-2222-2222-222222222203", player_name: "Rohan Verma", team_id: TEAM_IDS.solar, goals: 0, assists: 1, rating: 7.6 },
-      { match_id: "22222222-2222-2222-2222-222222222203", player_name: "Lucas Grant", team_id: TEAM_IDS.solar, goals: 0, assists: 0, rating: 7.1 },
-    ]);
-    if (psErr) throw psErr;
-  }
+  const matchPayload = hasExtendedMatches
+    ? matches
+    : matches.map((m) => ({
+        id: m.id,
+        home_team_id: m.home_team_id,
+        away_team_id: m.away_team_id,
+        starts_at: m.starts_at,
+        venue: m.venue,
+        status: m.status,
+        home_score: m.home_score,
+        away_score: m.away_score,
+        summary: m.summary,
+        team_stats: m.team_stats,
+      }));
+
+  const { error: mErr } = await supabase.from("matches").upsert(matchPayload);
+  if (mErr) throw mErr;
 
   const { count: trainingCount } = await supabase.from("trainings").select("*", { count: "exact", head: true });
   if (!trainingCount) {
-    const now = Date.now();
-    const day = 86400000;
     await supabase.from("trainings").insert([
       {
         team_id: TEAM_IDS.strikers,
         title: "High-Press & Finishing Drill",
-        starts_at: new Date(now + day).toISOString(),
+        starts_at: kickoffAt(1, 16, 30),
         venue: "Apex Training Pitch B",
         coach_name: "Coach Alex Rivera",
         notes: "Bring turf boots and hydration packs. Focus on quick transitions.",
@@ -325,7 +325,7 @@ async function seedCatalogAndMatches() {
       {
         team_id: TEAM_IDS.thunder,
         title: "Set-Piece & Defensive Shape",
-        starts_at: new Date(now + 2 * day).toISOString(),
+        starts_at: kickoffAt(2, 17, 0),
         venue: "Thunder Park Field 1",
         coach_name: "Coach Alex Rivera",
         notes: "Video review 20 mins before pitch session.",
@@ -334,7 +334,7 @@ async function seedCatalogAndMatches() {
       {
         team_id: TEAM_IDS.wolves,
         title: "Speed & Conditioning Circuit",
-        starts_at: new Date(now + 3 * day).toISOString(),
+        starts_at: kickoffAt(3, 10, 30),
         venue: "Harbor Athletics Track",
         coach_name: "Coach Maya Lin",
         notes: "Heart-rate monitors required for all midfielders.",
@@ -343,7 +343,7 @@ async function seedCatalogAndMatches() {
       {
         team_id: TEAM_IDS.solar,
         title: "Open Fan-Day Tactical Session",
-        starts_at: new Date(now + 4 * day).toISOString(),
+        starts_at: kickoffAt(4, 15, 0),
         venue: "Solar Dome",
         coach_name: "Coach Alex Rivera",
         notes: "Open stands for FanZone members! Post-session autograph signing.",
@@ -359,16 +359,16 @@ async function seedCatalogAndMatches() {
   ]);
 
   await supabase.from("products").upsert([
-    { id: "55555555-5555-5555-5555-555555555501", name: "Apex Strikers Home Jersey 26", category: "Jerseys", price: 1499, images: ["https://picsum.photos/seed/jersey1/600/600", "https://picsum.photos/seed/jersey1b/600/600"], description: "Breathable matchday jersey with moisture-wicking mesh panels and woven crest.", sizes: ["S", "M", "L", "XL"], stock: 35 },
-    { id: "55555555-5555-5555-5555-555555555502", name: "Metro Thunder Away Jersey", category: "Jerseys", price: 1399, images: ["https://picsum.photos/seed/jersey2/600/600"], description: "Electric midnight away kit built for stadium nights and street wear.", sizes: ["S", "M", "L", "XL"], stock: 28 },
-    { id: "55555555-5555-5555-5555-555555555503", name: "Harbor Wolves Training Top", category: "Jerseys", price: 1199, images: ["https://picsum.photos/seed/jersey3/600/600"], description: "Lightweight quarter-zip training jersey worn by the first team.", sizes: ["S", "M", "L", "XL"], stock: 20 },
-    { id: "55555555-5555-5555-5555-555555555504", name: "Solar United Third Kit", category: "Jerseys", price: 1599, images: ["https://picsum.photos/seed/jersey4/600/600"], description: "Limited edition supporter jersey with metallic crest detail.", sizes: ["M", "L", "XL"], stock: 15 },
-    { id: "55555555-5555-5555-5555-555555555505", name: "FanZone Snapback Cap", category: "Caps", price: 599, images: ["https://picsum.photos/seed/cap1/600/600"], description: "Structured 6-panel snapback with 3D embroidered FanZone bolt.", sizes: ["One Size"], stock: 50 },
-    { id: "55555555-5555-5555-5555-555555555506", name: "Apex Strikers Dad Hat", category: "Caps", price: 549, images: ["https://picsum.photos/seed/cap2/600/600"], description: "Washed cotton curved-brim cap with adjustable strap.", sizes: ["One Size"], stock: 42 },
-    { id: "55555555-5555-5555-5555-555555555507", name: "Sideline Knit Beanie", category: "Caps", price: 499, images: ["https://picsum.photos/seed/cap3/600/600"], description: "Warm ribbed knit beanie for chilly evening kickoffs.", sizes: ["One Size"], stock: 30 },
-    { id: "55555555-5555-5555-5555-555555555508", name: "Matchday Ultras Scarf", category: "Accessories", price: 699, images: ["https://picsum.photos/seed/acc1/600/600"], description: "Double-sided jacquard stadium scarf with fringed ends.", sizes: ["One Size"], stock: 45 },
-    { id: "55555555-5555-5555-5555-555555555509", name: "Insulated Club Bottle 750ml", category: "Accessories", price: 449, images: ["https://picsum.photos/seed/acc2/600/600"], description: "Matte stainless steel bottle keeping drinks cold for 24 hours.", sizes: ["750ml"], stock: 60 },
-    { id: "55555555-5555-5555-5555-555555555510", name: "Gym Sack & Cleat Bag", category: "Accessories", price: 799, images: ["https://picsum.photos/seed/acc3/600/600"], description: "Water-resistant drawstring stadium bag with zip pocket.", sizes: ["One Size"], stock: 25 },
+    { id: "55555555-5555-5555-5555-555555555501", name: "Apex Strikers Home Jersey 26", category: "Jerseys", price: 1499, images: ["/images/prod-jersey-home.jpg"], description: "Breathable matchday jersey with moisture-wicking mesh panels and woven crest.", sizes: ["S", "M", "L", "XL"], stock: 35 },
+    { id: "55555555-5555-5555-5555-555555555502", name: "Metro Thunder Away Jersey", category: "Jerseys", price: 1399, images: ["/images/prod-jersey-away.jpg"], description: "Electric midnight away kit built for stadium nights and street wear.", sizes: ["S", "M", "L", "XL"], stock: 28 },
+    { id: "55555555-5555-5555-5555-555555555503", name: "Harbor Wolves Training Top", category: "Jerseys", price: 1199, images: ["/images/prod-jersey-away.jpg"], description: "Lightweight quarter-zip training jersey worn by the first team.", sizes: ["S", "M", "L", "XL"], stock: 20 },
+    { id: "55555555-5555-5555-5555-555555555504", name: "Solar United Third Kit", category: "Jerseys", price: 1599, images: ["/images/prod-jersey-home.jpg"], description: "Limited edition supporter jersey with metallic crest detail.", sizes: ["M", "L", "XL"], stock: 15 },
+    { id: "55555555-5555-5555-5555-555555555505", name: "FanZone Snapback Cap", category: "Caps", price: 599, images: ["/images/prod-cap.jpg"], description: "Structured 6-panel snapback with 3D embroidered FanZone bolt.", sizes: ["One Size"], stock: 50 },
+    { id: "55555555-5555-5555-5555-555555555506", name: "Apex Strikers Dad Hat", category: "Caps", price: 549, images: ["/images/prod-cap.jpg"], description: "Washed cotton curved-brim cap with adjustable strap.", sizes: ["One Size"], stock: 42 },
+    { id: "55555555-5555-5555-5555-555555555507", name: "Sideline Knit Beanie", category: "Caps", price: 499, images: ["/images/prod-cap.jpg"], description: "Warm ribbed knit beanie for chilly evening kickoffs.", sizes: ["One Size"], stock: 30 },
+    { id: "55555555-5555-5555-5555-555555555508", name: "Matchday Ultras Scarf", category: "Accessories", price: 699, images: ["/images/prod-accessories.jpg"], description: "Double-sided jacquard stadium scarf with fringed ends.", sizes: ["One Size"], stock: 45 },
+    { id: "55555555-5555-5555-5555-555555555509", name: "Insulated Club Bottle 750ml", category: "Accessories", price: 449, images: ["/images/prod-accessories.jpg"], description: "Matte stainless steel bottle keeping drinks cold for 24 hours.", sizes: ["750ml"], stock: 60 },
+    { id: "55555555-5555-5555-5555-555555555510", name: "Gym Sack & Cleat Bag", category: "Accessories", price: 799, images: ["/images/prod-accessories.jpg"], description: "Water-resistant drawstring stadium bag with zip pocket.", sizes: ["One Size"], stock: 25 },
   ]);
 }
 
@@ -376,12 +376,47 @@ async function main() {
   console.log("Seeding FanZone catalog & matches...");
   await seedCatalogAndMatches();
 
-  console.log("Creating/updating 10 demo users...");
-  const users = [];
-  for (const u of DEMO_USERS) {
-    users.push(await ensureUser(u));
+  console.log("Creating/updating 32 demo & squad accounts...");
+  const [{ error: posColErr }, { error: orgRoleErr }] = await Promise.all([
+    supabase.from("profiles").select("position, shirt_number").limit(1),
+    supabase.from("profiles").select("id").eq("role", "organizer").limit(1),
+  ]);
+  // Probe whether 'organizer' is allowed in profiles_role_check by checking match_availability migration presence too
+  const { error: availTblErr } = await supabase
+    .from("match_availability")
+    .select("player_id")
+    .limit(1);
+
+  const schemaCaps = {
+    hasPositionCols: !posColErr,
+    hasOrganizerRole: !orgRoleErr && !availTblErr,
+  };
+
+  const { data: listData } = await supabase.auth.admin.listUsers({ perPage: 200 });
+  const existingUsersMap = new Map();
+  for (const au of listData?.users || []) {
+    if (au.email) existingUsersMap.set(au.email, au);
   }
-  const [fan, coach, marcus, leo, devon, noah, priya, sam, kai, elena] = users;
+
+  const users = [];
+  const userByEmail = new Map();
+  for (const u of DEMO_USERS) {
+    const ensured = await ensureUser(u, existingUsersMap, schemaCaps);
+    users.push(ensured);
+    userByEmail.set(ensured.email, ensured);
+  }
+
+  const fan = userByEmail.get("fan@demo.com");
+  const coach = userByEmail.get("coach@demo.com");
+  const organizer = userByEmail.get("organizer@demo.com");
+  const marcus = userByEmail.get("marcus@demo.com");
+  const leo = userByEmail.get("leo@demo.com");
+  const devon = userByEmail.get("devon@demo.com");
+  const noah = userByEmail.get("noah@demo.com");
+  const priya = userByEmail.get("priya@demo.com");
+  const sam = userByEmail.get("sam@demo.com");
+  const kai = userByEmail.get("kai@demo.com");
+  const elena = userByEmail.get("elena@demo.com");
 
   // Seed initial points ledger for fan@demo.com if empty
   const { count: ledgerCount } = await supabase
@@ -418,20 +453,20 @@ async function main() {
     const now = Date.now();
     const hr = 3600000;
     const postRows = [
-      { author_id: coach.id, body: "MATCHDAY CALLOUT: Gates open at 5:30 PM at Apex Arena! Scan the stadium gate QR codes for +50 FanZone points before kickoff.", media_type: "image", media_url: "https://picsum.photos/seed/stadium-announce/800/500", is_announcement: true, is_pinned: true, is_reel: false, created_at: new Date(now - 2 * hr).toISOString() },
+      { author_id: coach.id, body: "MATCHDAY CALLOUT: Gates open at 5:30 PM at Apex Arena! Scan the stadium gate QR codes for +50 FanZone points before kickoff.", media_type: "image", media_url: "/images/stadium-announce.jpg", is_announcement: true, is_pinned: true, is_reel: false, created_at: new Date(now - 2 * hr).toISOString() },
       { author_id: coach.id, body: "Open training this Sunday! Fans can watch the final 30-minute scrimmage from the East Stand and join the crossbar challenge.", media_type: "text", media_url: null, is_announcement: true, is_pinned: false, is_reel: false, created_at: new Date(now - 8 * hr).toISOString() },
-      { author_id: marcus.id, body: "Two goals under the floodlights! Massive love to the North Stand for singing all 90 minutes.", media_type: "image", media_url: "https://picsum.photos/seed/post-celebration/800/600", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 4 * hr).toISOString() },
-      { author_id: priya.id, body: "Just picked up the new Apex Strikers 26 Home Jersey with my FanZone points discount. Cleanest crest yet!", media_type: "image", media_url: "https://picsum.photos/seed/post-jersey/800/600", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 5 * hr).toISOString() },
+      { author_id: marcus.id, body: "Two goals under the floodlights! Massive love to the North Stand for singing all 90 minutes.", media_type: "image", media_url: "/images/post-celebration.jpg", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 4 * hr).toISOString() },
+      { author_id: priya.id, body: "Just picked up the new Apex Strikers 26 Home Jersey with my FanZone points discount. Cleanest crest yet!", media_type: "image", media_url: "/images/post-jersey.jpg", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 5 * hr).toISOString() },
       { author_id: fan.id, body: "Who else is heading to Apex Arena early for the pre-match fan zone? Drop your score predictions below!", media_type: "text", media_url: null, is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 6 * hr).toISOString() },
-      { author_id: leo.id, body: "Recovery session done. Legs feel sharp for this weekend's clash against Solar United.", media_type: "image", media_url: "https://picsum.photos/seed/post-training/800/600", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 10 * hr).toISOString() },
-      { author_id: devon.id, body: "Back-to-back away wins for Metro Thunder! Team chemistry is peaking at the right time.", media_type: "image", media_url: "https://picsum.photos/seed/post-thunder/800/600", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 12 * hr).toISOString() },
+      { author_id: leo.id, body: "Recovery session done. Legs feel sharp for this weekend's clash against Solar United.", media_type: "image", media_url: "/images/post-training.jpg", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 10 * hr).toISOString() },
+      { author_id: devon.id, body: "Back-to-back away wins for Metro Thunder! Team chemistry is peaking at the right time.", media_type: "image", media_url: "/images/post-thunder.jpg", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 12 * hr).toISOString() },
       { author_id: noah.id, body: "Tough 2-2 draw with Strikers, proud of how the Wolves battled until the final whistle.", media_type: "text", media_url: null, is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 15 * hr).toISOString() },
-      { author_id: sam.id, body: "Golden hour over Thunder Park before kickoff. Nothing beats stadium sunsets.", media_type: "image", media_url: "https://picsum.photos/seed/post-sunset/800/600", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 18 * hr).toISOString() },
+      { author_id: sam.id, body: "Golden hour over Thunder Park before kickoff. Nothing beats stadium sunsets.", media_type: "image", media_url: "/images/post-sunset.jpg", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 18 * hr).toISOString() },
       { author_id: kai.id, body: "Two assists in Solar Dome! Always scanning for Devon's diagonal runs.", media_type: "text", media_url: null, is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 20 * hr).toISOString() },
-      { author_id: elena.id, body: "Solar United fans: meet at Gate C 45 minutes before kickoff for the tifo setup!", media_type: "image", media_url: "https://picsum.photos/seed/post-tifo/800/600", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 22 * hr).toISOString() },
-      { author_id: coach.id, body: "Club Merch Update: Limited edition Matchday Ultras Scarves are back in stock in the FanZone Store.", media_type: "text", media_url: null, is_announcement: true, is_pinned: false, is_reel: false, created_at: new Date(now - 26 * hr).toISOString() },
-      { author_id: priya.id, body: "Pre-match drum rehearsal sounding loud! Bring your voices on Saturday.", media_type: "image", media_url: "https://picsum.photos/seed/post-drums/800/600", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 30 * hr).toISOString() },
-      { author_id: marcus.id, body: "Top-bins free-kick practice after training today. Putting in the extra reps.", media_type: "image", media_url: "https://picsum.photos/seed/post-freekick/800/600", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 34 * hr).toISOString() },
+      { author_id: elena.id, body: "Solar United fans: meet at Gate C 45 minutes before kickoff for the tifo setup!", media_type: "image", media_url: "/images/post-tifo.jpg", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 22 * hr).toISOString() },
+      { author_id: organizer.id, body: "Club Merch Update: Limited edition Matchday Ultras Scarves are back in stock in the FanZone Store — use your QR points for up to 20% off!", media_type: "text", media_url: null, is_announcement: true, is_pinned: false, is_reel: false, created_at: new Date(now - 26 * hr).toISOString() },
+      { author_id: priya.id, body: "Pre-match drum rehearsal sounding loud! Bring your voices on Saturday.", media_type: "image", media_url: "/images/post-drums.jpg", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 30 * hr).toISOString() },
+      { author_id: marcus.id, body: "Top-bins free-kick practice after training today. Putting in the extra reps.", media_type: "image", media_url: "/images/post-freekick.jpg", is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 34 * hr).toISOString() },
       { author_id: fan.id, body: "Just hit Silver tier on FanZone! Time to save up for the 30% VIP Supporter coupon.", media_type: "text", media_url: null, is_announcement: false, is_pinned: false, is_reel: false, created_at: new Date(now - 40 * hr).toISOString() },
       // 5 Reels
       { author_id: marcus.id, body: "Behind-the-scenes tunnel walkout before the 3-1 derby win!", media_type: "video", media_url: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4", is_announcement: false, is_pinned: false, is_reel: true, created_at: new Date(now - 3 * hr).toISOString() },
@@ -462,107 +497,17 @@ async function main() {
     }
   }
 
-  // Seed 4 chat rooms (2 team, 2 clan) with 12+ messages each
-  const { count: roomCount } = await supabase.from("chat_rooms").select("*", { count: "exact", head: true });
-  if (!roomCount) {
-    const { data: rooms } = await supabase
-      .from("chat_rooms")
-      .insert([
-        { name: "Apex Strikers Locker", type: "team", team_id: TEAM_IDS.strikers, description: "Official Apex Strikers supporters & squad lounge.", is_public: true, created_by: coach.id },
-        { name: "Metro Thunder Squad", type: "team", team_id: TEAM_IDS.thunder, description: "Official Metro Thunder tactical & fan updates.", is_public: true, created_by: coach.id },
-        { name: "North Stand Ultras", type: "clan", team_id: TEAM_IDS.strikers, description: "Chants, tifos, and matchday meetups for the North Stand.", is_public: true, created_by: priya.id },
-        { name: "Tactics & Fantasy Lab", type: "clan", team_id: null, description: "Break down formations, xG, and top performers every week.", is_public: true, created_by: fan.id },
-      ])
-      .select();
-
-    if (rooms && rooms.length === 4) {
-      const memberships = [];
-      for (const r of rooms.slice(0, 3)) {
-        for (const u of [fan, coach, marcus, leo, priya]) {
-          memberships.push({ room_id: r.id, user_id: u.id });
-        }
-      }
-      // Leave room 4 unjoined by fan@demo.com so "Discover" section shows a room to join!
-      memberships.push({ room_id: rooms[3].id, user_id: coach.id });
-      memberships.push({ room_id: rooms[3].id, user_id: elena.id });
-      memberships.push({ room_id: rooms[3].id, user_id: sam.id });
-      await supabase.from("room_members").upsert(memberships);
-
-      const now = Date.now();
-      const min = 60000;
-      const messages = [];
-      const roomScripts = [
-        [
-          { u: coach, b: "Welcome to the Apex Strikers official locker room! Keep it positive and loud.", p: true },
-          { u: fan, b: "Fired up for Saturday's match vs Solar United!" },
-          { u: marcus, b: "Training was intense today. Feeling sharp in front of goal." },
-          { u: priya, b: "We are bringing 400 flags to Section 104!" },
-          { u: leo, b: "We hear you guys from the pitch every single minute." },
-          { u: fan, b: "Any word on whether the stadium QR booth opens at 5:30?" },
-          { u: coach, b: "Yes! Both North and East concourses will have QR stands open at 5:30 PM." },
-          { u: priya, b: "Awesome, grabbing my 50 points early before grabbing food." },
-          { u: marcus, b: "Who's wearing the new 26 Home Jersey this weekend?" },
-          { u: fan, b: "Ordered mine in the FanZone store, looks super clean." },
-          { u: leo, b: "See everyone under the floodlights!" },
-          { u: coach, b: "Squad announcement drops tomorrow at noon right here and on the Wall." },
-        ],
-        [
-          { u: devon, b: "Metro Thunder away crew — thank you for making Solar Dome sound like home!", p: true },
-          { u: kai, b: "That counter-attack goal for 2-1 was pure teamwork." },
-          { u: sam, b: "Got amazing photos of the celebrations from behind the goal." },
-          { u: devon, b: "Send them over so I can repost on the Wall!" },
-          { u: sam, b: "Already uploaded to the feed!" },
-          { u: kai, b: "Focus shifts to Harbor Wolves at Thunder Park now." },
-          { u: coach, b: "Set-piece session locked in for Thursday morning." },
-          { u: devon, b: "Can't wait to play back in front of our home crowd." },
-          { u: sam, b: "Thunder Park tickets are nearly sold out!" },
-          { u: kai, b: "Let's keep the winning streak rolling." },
-          { u: devon, b: "Drop your pre-game playlist tracks below!" },
-          { u: sam, b: "All hype beats from minute one." },
-        ],
-        [
-          { u: priya, b: "Ultras Meetup: 5:00 PM outside Gate B before marching in together!", p: true },
-          { u: fan, b: "Count me in! Bringing two friends who just joined FanZone." },
-          { u: priya, b: "Make sure they scan the gate QR so they get their starter bonus." },
-          { u: leo, b: "Love seeing this clan grow every week." },
-          { u: fan, b: "Are we doing the 12th-minute scarf wave again?" },
-          { u: priya, b: "100%! Scarves up at minute 12." },
-          { u: marcus, b: "We always look up at the North Stand at minute 12." },
-          { u: fan, b: "Do we have a new chant for Leo and Marcus?" },
-          { u: priya, b: "Posted the lyrics in our group notes—super easy chorus." },
-          { u: fan, b: "Let's test it during warmups!" },
-          { u: priya, b: "Meet by the giant Apex crest statue." },
-          { u: leo, b: "See you all Saturday!" },
-        ],
-        [
-          { u: elena, b: "Weekly Matchday Tactical Breakdown — share your player ratings!", p: true },
-          { u: sam, b: "Marcus Silva's 9.1 rating vs Thunder was completely deserved." },
-          { u: coach, b: "Our pressing triggers in the middle third created 6 high turnovers." },
-          { u: elena, b: "Solar United need to tighten up against quick wingers." },
-          { u: sam, b: "Kai Takahashi's passing vision has been underrated all season." },
-          { u: coach, b: "Agreed — two assists from deep half-spaces." },
-          { u: elena, b: "Who is your pick for Top Performer next weekend?" },
-          { u: sam, b: "Backing Devon Cole to score again at Thunder Park." },
-          { u: elena, b: "I think Leo Vance grabs a goal and an assist at Apex Arena." },
-          { u: coach, b: "Check the Schedule tab after full-time for updated player stats." },
-          { u: sam, b: "Love the new match stats breakdown view." },
-          { u: elena, b: "Join this clan if you love numbers and formations!" },
-        ],
-      ];
-
-      rooms.forEach((room, rIdx) => {
-        roomScripts[rIdx].forEach((m, mIdx) => {
-          messages.push({
-            room_id: room.id,
-            sender_id: m.u.id,
-            body: m.b,
-            is_pinned: Boolean(m.p),
-            created_at: new Date(now - (120 - mIdx * 8) * min).toISOString(),
-          });
-        });
-      });
-
-      await supabase.from("messages").insert(messages);
+  // Check if new chat_system.sql tables exist; if not, keep legacy basic chat rooms seeded when empty
+  const { error: chatSysErr } = await supabase.from("room_reads").select("room_id").limit(1);
+  if (chatSysErr) {
+    const { count: roomCount } = await supabase.from("chat_rooms").select("*", { count: "exact", head: true });
+    if (!roomCount) {
+      await supabase
+        .from("chat_rooms")
+        .insert([
+          { name: "Apex Strikers Locker", type: "team", team_id: TEAM_IDS.strikers, description: "Official Apex Strikers squad lounge.", is_public: false, created_by: coach.id },
+          { name: "Match Day Chants", type: "clan", team_id: TEAM_IDS.strikers, description: "Chants and matchday meetups.", is_public: true, created_by: priya.id },
+        ]);
     }
   }
 
@@ -580,7 +525,7 @@ async function main() {
           match_id: "22222222-2222-2222-2222-222222222204",
           expires_at: new Date(now + 30 * day).toISOString(),
           max_uses: 500,
-          created_by: coach.id,
+          created_by: organizer.id,
         },
         {
           token: "EXPIRED20",
@@ -588,7 +533,7 @@ async function main() {
           match_id: "22222222-2222-2222-2222-222222222201",
           expires_at: new Date(now - 2 * day).toISOString(),
           max_uses: 100,
-          created_by: coach.id,
+          created_by: organizer.id,
         },
         {
           token: "MAXED10",
@@ -596,7 +541,7 @@ async function main() {
           match_id: "22222222-2222-2222-2222-222222222202",
           expires_at: new Date(now + 10 * day).toISOString(),
           max_uses: 1,
-          created_by: coach.id,
+          created_by: organizer.id,
         },
       ])
       .select();
@@ -608,10 +553,801 @@ async function main() {
     }
   }
 
+  // Seed rich Match Stats, Events, Lineups, Fan Engagement & Upcoming Availability
+  console.log("Seeding match stats, events, lineups, fan votes & availability...");
+  await seedMatchDetailsAndAvailability(userByEmail, users);
+
   console.log("Seed complete!");
-  console.log("Demo Fan:   fan@demo.com / demo1234");
-  console.log("Demo Coach: coach@demo.com / demo1234");
+  console.log("Demo Fan:       fan@demo.com / demo1234");
+  console.log("Demo Player:    player@demo.com / demo1234");
+  console.log("Demo Coach:     coach@demo.com / demo1234");
+  console.log("Demo Organizer: organizer@demo.com / demo1234");
   console.log("Active QR Token: FANZONE50 (50 pts)");
+}
+
+async function seedMatchDetailsAndAvailability(userByEmail, users) {
+  const fan = userByEmail.get("fan@demo.com");
+  const demoPlayer = userByEmail.get("player@demo.com");
+  const coach = userByEmail.get("coach@demo.com");
+  const organizer = userByEmail.get("organizer@demo.com");
+  const marcus = userByEmail.get("marcus@demo.com");
+  const leo = userByEmail.get("leo@demo.com");
+  const devon = userByEmail.get("devon@demo.com");
+  const noah = userByEmail.get("noah@demo.com");
+  const priya = userByEmail.get("priya@demo.com");
+  const sam = userByEmail.get("sam@demo.com");
+  const kai = userByEmail.get("kai@demo.com");
+  const elena = userByEmail.get("elena@demo.com");
+  const adrian = userByEmail.get("adrian@demo.com");
+  const jonas = userByEmail.get("jonas@demo.com");
+  const liam = userByEmail.get("liam@demo.com");
+  const darius = userByEmail.get("darius@demo.com");
+  const andre = userByEmail.get("andre@demo.com");
+  const henrik = userByEmail.get("henrik@demo.com");
+  const yusuf = userByEmail.get("yusuf@demo.com");
+  const kenji = userByEmail.get("kenji@demo.com");
+  const victor = userByEmail.get("victor@demo.com");
+  const cole = userByEmail.get("cole@demo.com");
+  const mateo = userByEmail.get("mateo@demo.com");
+
+  const M1 = "22222222-2222-2222-2222-222222222201";
+  const M2 = "22222222-2222-2222-2222-222222222202";
+  const M3 = "22222222-2222-2222-2222-222222222203";
+  const M4 = "22222222-2222-2222-2222-222222222204";
+  const M5 = "22222222-2222-2222-2222-222222222205";
+
+  // Check migration exists
+  const { error: checkErr } = await supabase.from("match_availability").select("player_id").limit(1);
+  if (checkErr) {
+    console.warn(
+      `\n[Partial Seed] Demo users & fixtures seeded! To also populate match_events, team_stats, lineups & availability, run supabase/migrations/roles_availability.sql in Supabase SQL Editor and re-run \`npm run seed\`. (${checkErr.message})\n`
+    );
+    return;
+  }
+
+  // Ensure at least 1 announcement authored by Organizer exists on existing DBs
+  const { count: orgAnnCount } = await supabase
+    .from("posts")
+    .select("*", { count: "exact", head: true })
+    .eq("author_id", organizer.id)
+    .eq("is_announcement", true);
+  if (!orgAnnCount) {
+    await supabase.from("posts").insert({
+      author_id: organizer.id,
+      body: "Club Merch Update: Limited edition Matchday Ultras Scarves are back in stock in the FanZone Store — use your QR points for up to 20% off!",
+      media_type: "text",
+      media_url: null,
+      is_announcement: true,
+      is_pinned: false,
+      is_reel: false,
+    });
+  }
+
+  // Set Player of the Match on completed matches
+  await Promise.all([
+    supabase
+      .from("matches")
+      .update({
+        player_of_match_id: marcus.id,
+        pom_reason: "Clinical brace and relentless pressing across all 90 minutes.",
+      })
+      .eq("id", M1),
+    supabase
+      .from("matches")
+      .update({
+        player_of_match_id: leo.id,
+        pom_reason: "Controlled midfield tempo and curled home the 88th-minute equalizer.",
+      })
+      .eq("id", M2),
+    supabase
+      .from("matches")
+      .update({
+        player_of_match_id: devon.id,
+        pom_reason: "Two razor-sharp strikes on the break to steal all three away points.",
+      })
+      .eq("id", M3),
+  ]);
+
+  // 10-stat Team Comparison rows
+  await supabase.from("match_team_stats").upsert(
+    [
+      { match_id: M1, team_id: TEAM_IDS.strikers, possession: 58, shots: 16, shots_on_target: 8, passes: 482, pass_accuracy: 86, corners: 7, fouls: 9, yellow_cards: 1, red_cards: 0, offsides: 2 },
+      { match_id: M1, team_id: TEAM_IDS.thunder, possession: 42, shots: 9, shots_on_target: 3, passes: 345, pass_accuracy: 79, corners: 4, fouls: 13, yellow_cards: 2, red_cards: 0, offsides: 1 },
+      { match_id: M2, team_id: TEAM_IDS.wolves, possession: 47, shots: 11, shots_on_target: 5, passes: 384, pass_accuracy: 81, corners: 5, fouls: 14, yellow_cards: 1, red_cards: 1, offsides: 2 },
+      { match_id: M2, team_id: TEAM_IDS.strikers, possession: 53, shots: 15, shots_on_target: 7, passes: 446, pass_accuracy: 85, corners: 6, fouls: 10, yellow_cards: 1, red_cards: 0, offsides: 3 },
+      { match_id: M3, team_id: TEAM_IDS.solar, possession: 54, shots: 11, shots_on_target: 4, passes: 440, pass_accuracy: 83, corners: 6, fouls: 11, yellow_cards: 1, red_cards: 0, offsides: 1 },
+      { match_id: M3, team_id: TEAM_IDS.thunder, possession: 46, shots: 13, shots_on_target: 7, passes: 376, pass_accuracy: 80, corners: 5, fouls: 10, yellow_cards: 1, red_cards: 0, offsides: 2 },
+    ],
+    { onConflict: "match_id,team_id" }
+  );
+
+  // Refresh events, player_stats, and lineups cleanly for M1, M2, M3
+  const completedIds = [M1, M2, M3];
+  await Promise.all([
+    supabase.from("match_events").delete().in("match_id", completedIds),
+    supabase.from("player_stats").delete().in("match_id", completedIds),
+    supabase.from("lineups").delete().in("match_id", completedIds),
+  ]);
+
+  const events = [
+    // M1: Apex Strikers 3 - 1 Metro Thunder
+    { match_id: M1, minute: 14, type: "goal", team_id: TEAM_IDS.strikers, player_name: "Marcus Silva", player_id: marcus.id, related_player_name: "Tariq Reed", note: "Low drive into the bottom corner" },
+    { match_id: M1, minute: 34, type: "yellow", team_id: TEAM_IDS.thunder, player_name: "Cole Mercer", player_id: null, related_player_name: null, note: "Late challenge on the wing" },
+    { match_id: M1, minute: 41, type: "goal", team_id: TEAM_IDS.thunder, player_name: "Devon Cole", player_id: devon.id, related_player_name: "Kai Takahashi", note: "Header from six yards" },
+    { match_id: M1, minute: 52, type: "yellow", team_id: TEAM_IDS.strikers, player_name: "Jonas Becker", player_id: null, related_player_name: null, note: "Tactical pull-back" },
+    { match_id: M1, minute: 63, type: "goal", team_id: TEAM_IDS.strikers, player_name: "Leo Vance", player_id: leo.id, related_player_name: "Tariq Reed", note: "Sweeping counter-attack finish" },
+    { match_id: M1, minute: 69, type: "sub_out", team_id: TEAM_IDS.thunder, player_name: "Luca Rossi", player_id: null, related_player_name: "Omar Diaz", note: null },
+    { match_id: M1, minute: 69, type: "sub_in", team_id: TEAM_IDS.thunder, player_name: "Omar Diaz", player_id: null, related_player_name: "Luca Rossi", note: null },
+    { match_id: M1, minute: 74, type: "sub_out", team_id: TEAM_IDS.strikers, player_name: "Henrik Lind", player_id: null, related_player_name: "Mateo Alvarez", note: null },
+    { match_id: M1, minute: 74, type: "sub_in", team_id: TEAM_IDS.strikers, player_name: "Mateo Alvarez", player_id: null, related_player_name: "Henrik Lind", note: null },
+    { match_id: M1, minute: 79, type: "yellow", team_id: TEAM_IDS.thunder, player_name: "Mateo Cruz", player_id: null, related_player_name: null, note: "Dissent" },
+    { match_id: M1, minute: 82, type: "goal", team_id: TEAM_IDS.strikers, player_name: "Marcus Silva", player_id: marcus.id, related_player_name: "Leo Vance", note: "Composed finish under the keeper" },
+
+    // M2: Harbor Wolves 2 - 2 Apex Strikers
+    { match_id: M2, minute: 19, type: "goal", team_id: TEAM_IDS.wolves, player_name: "Noah Brooks", player_id: noah.id, related_player_name: "Hugo Lindqvist", note: "Glancing header off corner" },
+    { match_id: M2, minute: 31, type: "yellow", team_id: TEAM_IDS.wolves, player_name: "Ivan Kolar", player_id: null, related_player_name: null, note: "Holding midfield challenge" },
+    { match_id: M2, minute: 38, type: "goal", team_id: TEAM_IDS.strikers, player_name: "Marcus Silva", player_id: marcus.id, related_player_name: "Leo Vance", note: "First-time volley" },
+    { match_id: M2, minute: 56, type: "goal", team_id: TEAM_IDS.wolves, player_name: "Samir Patel", player_id: null, related_player_name: "Noah Brooks", note: "Driven strike from 18 yards" },
+    { match_id: M2, minute: 64, type: "red", team_id: TEAM_IDS.wolves, player_name: "Ivan Kolar", player_id: null, related_player_name: null, note: "Denied clear goalscoring opportunity" },
+    { match_id: M2, minute: 71, type: "yellow", team_id: TEAM_IDS.strikers, player_name: "Jonas Becker", player_id: null, related_player_name: null, note: "High boot" },
+    { match_id: M2, minute: 72, type: "sub_out", team_id: TEAM_IDS.strikers, player_name: "Henrik Lind", player_id: null, related_player_name: "Mateo Alvarez", note: null },
+    { match_id: M2, minute: 72, type: "sub_in", team_id: TEAM_IDS.strikers, player_name: "Mateo Alvarez", player_id: null, related_player_name: "Henrik Lind", note: null },
+    { match_id: M2, minute: 76, type: "sub_out", team_id: TEAM_IDS.wolves, player_name: "Samir Patel", player_id: null, related_player_name: "Theo Novak", note: null },
+    { match_id: M2, minute: 76, type: "sub_in", team_id: TEAM_IDS.wolves, player_name: "Theo Novak", player_id: null, related_player_name: "Samir Patel", note: null },
+    { match_id: M2, minute: 88, type: "goal", team_id: TEAM_IDS.strikers, player_name: "Leo Vance", player_id: leo.id, related_player_name: "Tariq Reed", note: "Curled into the top-right corner" },
+
+    // M3: Solar United 1 - 2 Metro Thunder
+    { match_id: M3, minute: 27, type: "penalty", team_id: TEAM_IDS.solar, player_name: "Elena Morales", player_id: elena.id, related_player_name: null, note: "Sent keeper the wrong way" },
+    { match_id: M3, minute: 39, type: "yellow", team_id: TEAM_IDS.solar, player_name: "Lucas Grant", player_id: null, related_player_name: null, note: "Clipped winger" },
+    { match_id: M3, minute: 54, type: "goal", team_id: TEAM_IDS.thunder, player_name: "Devon Cole", player_id: devon.id, related_player_name: "Kai Takahashi", note: "Clinical breakaway" },
+    { match_id: M3, minute: 66, type: "sub_out", team_id: TEAM_IDS.solar, player_name: "Lucas Grant", player_id: null, related_player_name: "Nico Perez", note: null },
+    { match_id: M3, minute: 66, type: "sub_in", team_id: TEAM_IDS.solar, player_name: "Nico Perez", player_id: null, related_player_name: "Lucas Grant", note: null },
+    { match_id: M3, minute: 73, type: "yellow", team_id: TEAM_IDS.thunder, player_name: "Mateo Cruz", player_id: null, related_player_name: null, note: "Time wasting" },
+    { match_id: M3, minute: 78, type: "sub_out", team_id: TEAM_IDS.thunder, player_name: "Toby Park", player_id: null, related_player_name: "Zane Sterling", note: null },
+    { match_id: M3, minute: 78, type: "sub_in", team_id: TEAM_IDS.thunder, player_name: "Zane Sterling", player_id: null, related_player_name: "Toby Park", note: null },
+    { match_id: M3, minute: 84, type: "goal", team_id: TEAM_IDS.thunder, player_name: "Devon Cole", player_id: devon.id, related_player_name: "Kai Takahashi", note: "Cool finish across goal" },
+  ];
+  const { error: evErr } = await supabase.from("match_events").insert(events);
+  if (evErr) throw evErr;
+
+  const squadStrikers = (matchId, minutesMap, statsMap) => [
+    { name: "Adrian Vega", pos: "GK", num: 1, starter: true, pid: null },
+    { name: "Jonas Becker", pos: "DEF", num: 4, starter: true, pid: null },
+    { name: "Liam O'Connor", pos: "DEF", num: 5, starter: true, pid: null },
+    { name: "Darius Wright", pos: "DEF", num: 2, starter: true, pid: null },
+    { name: "Andre Santos", pos: "DEF", num: 3, starter: true, pid: null },
+    { name: "Tariq Reed", pos: "MID", num: 8, starter: true, pid: null },
+    { name: "Leo Vance", pos: "MID", num: 10, starter: true, pid: leo.id },
+    { name: "Henrik Lind", pos: "MID", num: 6, starter: true, pid: null },
+    { name: "Yusuf Hassan", pos: "FWD", num: 7, starter: true, pid: null },
+    { name: "Marcus Silva", pos: "FWD", num: 9, starter: true, pid: marcus.id },
+    { name: "Kenji Sato", pos: "FWD", num: 11, starter: true, pid: null },
+    { name: "Mateo Alvarez", pos: "MID", num: 14, starter: false, pid: null },
+  ].map((p) => ({
+    match_id: matchId,
+    team_id: TEAM_IDS.strikers,
+    player_name: p.name,
+    player_id: p.pid,
+    position: p.pos,
+    minutes: minutesMap[p.name] ?? 90,
+    goals: statsMap[p.name]?.g ?? 0,
+    assists: statsMap[p.name]?.a ?? 0,
+    rating: statsMap[p.name]?.r ?? 7.1,
+    shirt_number: p.num,
+    starter: p.starter,
+  }));
+
+  const squadThunder = (matchId, minutesMap, statsMap) => [
+    { name: "Victor Holm", pos: "GK", num: 1, starter: true, pid: null },
+    { name: "Cole Mercer", pos: "DEF", num: 4, starter: true, pid: null },
+    { name: "Mateo Cruz", pos: "DEF", num: 5, starter: true, pid: null },
+    { name: "Benji Vance", pos: "DEF", num: 2, starter: true, pid: null },
+    { name: "Iker Solis", pos: "DEF", num: 3, starter: true, pid: null },
+    { name: "Kai Takahashi", pos: "MID", num: 8, starter: true, pid: kai.id },
+    { name: "Luca Rossi", pos: "MID", num: 6, starter: true, pid: null },
+    { name: "Toby Park", pos: "MID", num: 10, starter: true, pid: null },
+    { name: "Devon Cole", pos: "FWD", num: 7, starter: true, pid: devon.id },
+    { name: "Jalen Ortiz", pos: "FWD", num: 9, starter: true, pid: null },
+    { name: "Soren Bell", pos: "FWD", num: 11, starter: true, pid: null },
+    { name: "Omar Diaz", pos: "MID", num: 16, starter: false, pid: null },
+  ].map((p) => ({
+    match_id: matchId,
+    team_id: TEAM_IDS.thunder,
+    player_name: p.name,
+    player_id: p.pid,
+    position: p.pos,
+    minutes: minutesMap[p.name] ?? 90,
+    goals: statsMap[p.name]?.g ?? 0,
+    assists: statsMap[p.name]?.a ?? 0,
+    rating: statsMap[p.name]?.r ?? 6.8,
+    shirt_number: p.num,
+    starter: p.starter,
+  }));
+
+  const squadWolves = (matchId, minutesMap, statsMap) => [
+    { name: "Emil Berg", pos: "GK", num: 1, starter: true, pid: null },
+    { name: "Ivan Kolar", pos: "DEF", num: 4, starter: true, pid: null },
+    { name: "Owen Clarke", pos: "DEF", num: 5, starter: true, pid: null },
+    { name: "Caleb Shaw", pos: "DEF", num: 2, starter: true, pid: null },
+    { name: "Niko Petrov", pos: "DEF", num: 3, starter: true, pid: null },
+    { name: "Hugo Lindqvist", pos: "MID", num: 8, starter: true, pid: null },
+    { name: "Samir Patel", pos: "MID", num: 10, starter: true, pid: null },
+    { name: "Tarek Haddad", pos: "MID", num: 6, starter: true, pid: null },
+    { name: "Noah Brooks", pos: "FWD", num: 9, starter: true, pid: noah.id },
+    { name: "Rafael Costa", pos: "FWD", num: 7, starter: true, pid: null },
+    { name: "Dylan Foley", pos: "FWD", num: 11, starter: true, pid: null },
+    { name: "Theo Novak", pos: "MID", num: 15, starter: false, pid: null },
+  ].map((p) => ({
+    match_id: matchId,
+    team_id: TEAM_IDS.wolves,
+    player_name: p.name,
+    player_id: p.pid,
+    position: p.pos,
+    minutes: minutesMap[p.name] ?? 90,
+    goals: statsMap[p.name]?.g ?? 0,
+    assists: statsMap[p.name]?.a ?? 0,
+    rating: statsMap[p.name]?.r ?? 7.0,
+    shirt_number: p.num,
+    starter: p.starter,
+  }));
+
+  const squadSolar = (matchId, minutesMap, statsMap) => [
+    { name: "Milo Foster", pos: "GK", num: 1, starter: true, pid: null },
+    { name: "Lucas Grant", pos: "DEF", num: 4, starter: true, pid: null },
+    { name: "Bruno Silva", pos: "DEF", num: 5, starter: true, pid: null },
+    { name: "Zac Meyer", pos: "DEF", num: 2, starter: true, pid: null },
+    { name: "Ayo Adeyemi", pos: "DEF", num: 3, starter: true, pid: null },
+    { name: "Rohan Verma", pos: "MID", num: 8, starter: true, pid: null },
+    { name: "Kieran Gallagher", pos: "MID", num: 6, starter: true, pid: null },
+    { name: "Gael Navarro", pos: "MID", num: 10, starter: true, pid: null },
+    { name: "Elena Morales", pos: "FWD", num: 9, starter: true, pid: elena.id },
+    { name: "Tariq Al-Mansoor", pos: "FWD", num: 7, starter: true, pid: null },
+    { name: "Luka Horvat", pos: "FWD", num: 11, starter: true, pid: null },
+    { name: "Nico Perez", pos: "DEF", num: 12, starter: false, pid: null },
+  ].map((p) => ({
+    match_id: matchId,
+    team_id: TEAM_IDS.solar,
+    player_name: p.name,
+    player_id: p.pid,
+    position: p.pos,
+    minutes: minutesMap[p.name] ?? 90,
+    goals: statsMap[p.name]?.g ?? 0,
+    assists: statsMap[p.name]?.a ?? 0,
+    rating: statsMap[p.name]?.r ?? 6.9,
+    shirt_number: p.num,
+    starter: p.starter,
+  }));
+
+  const allPlayerTemplates = [
+    ...squadStrikers(M1, { "Henrik Lind": 74, "Mateo Alvarez": 16 }, {
+      "Marcus Silva": { g: 2, a: 0, r: 9.1 },
+      "Leo Vance": { g: 1, a: 1, r: 8.6 },
+      "Tariq Reed": { g: 0, a: 2, r: 8.2 },
+      "Jonas Becker": { g: 0, a: 0, r: 7.6 },
+      "Adrian Vega": { g: 0, a: 0, r: 7.5 },
+      "Yusuf Hassan": { g: 0, a: 0, r: 7.4 },
+      "Kenji Sato": { g: 0, a: 0, r: 7.3 },
+      "Liam O'Connor": { g: 0, a: 0, r: 7.2 },
+      "Andre Santos": { g: 0, a: 0, r: 7.1 },
+      "Darius Wright": { g: 0, a: 0, r: 7.0 },
+      "Henrik Lind": { g: 0, a: 0, r: 6.9 },
+      "Mateo Alvarez": { g: 0, a: 0, r: 6.6 },
+    }),
+    ...squadThunder(M1, { "Luca Rossi": 69, "Omar Diaz": 21 }, {
+      "Devon Cole": { g: 1, a: 0, r: 7.8 },
+      "Kai Takahashi": { g: 0, a: 1, r: 7.3 },
+      "Victor Holm": { g: 0, a: 0, r: 7.0 },
+      "Jalen Ortiz": { g: 0, a: 0, r: 6.9 },
+      "Toby Park": { g: 0, a: 0, r: 6.8 },
+      "Cole Mercer": { g: 0, a: 0, r: 6.4 },
+      "Mateo Cruz": { g: 0, a: 0, r: 6.2 },
+      "Luca Rossi": { g: 0, a: 0, r: 6.3 },
+      "Omar Diaz": { g: 0, a: 0, r: 6.5 },
+    }),
+    ...squadWolves(M2, { "Ivan Kolar": 64, "Samir Patel": 76, "Theo Novak": 14 }, {
+      "Noah Brooks": { g: 1, a: 1, r: 8.5 },
+      "Samir Patel": { g: 1, a: 0, r: 7.9 },
+      "Hugo Lindqvist": { g: 0, a: 1, r: 7.5 },
+      "Emil Berg": { g: 0, a: 0, r: 7.4 },
+      "Owen Clarke": { g: 0, a: 0, r: 7.2 },
+      "Ivan Kolar": { g: 0, a: 0, r: 5.6 },
+      "Theo Novak": { g: 0, a: 0, r: 6.5 },
+    }),
+    ...squadStrikers(M2, { "Henrik Lind": 72, "Mateo Alvarez": 18 }, {
+      "Leo Vance": { g: 1, a: 1, r: 8.8 },
+      "Marcus Silva": { g: 1, a: 0, r: 8.3 },
+      "Tariq Reed": { g: 0, a: 1, r: 7.8 },
+      "Adrian Vega": { g: 0, a: 0, r: 7.3 },
+      "Jonas Becker": { g: 0, a: 0, r: 7.1 },
+      "Mateo Alvarez": { g: 0, a: 0, r: 6.8 },
+    }),
+    ...squadSolar(M3, { "Lucas Grant": 66, "Nico Perez": 24 }, {
+      "Elena Morales": { g: 1, a: 0, r: 8.1 },
+      "Rohan Verma": { g: 0, a: 0, r: 7.5 },
+      "Gael Navarro": { g: 0, a: 0, r: 7.3 },
+      "Milo Foster": { g: 0, a: 0, r: 7.2 },
+      "Lucas Grant": { g: 0, a: 0, r: 6.4 },
+      "Nico Perez": { g: 0, a: 0, r: 6.7 },
+    }),
+    ...squadThunder(M3, { "Toby Park": 78, "Zane Sterling": 12 }, {
+      "Devon Cole": { g: 2, a: 0, r: 9.0 },
+      "Kai Takahashi": { g: 0, a: 2, r: 8.4 },
+      "Mateo Cruz": { g: 0, a: 0, r: 7.5 },
+      "Victor Holm": { g: 0, a: 0, r: 7.6 },
+      "Jalen Ortiz": { g: 0, a: 0, r: 7.2 },
+      "Toby Park": { g: 0, a: 0, r: 7.0 },
+    }),
+  ];
+
+  const playerStatsPayload = allPlayerTemplates.map((p) => ({
+    match_id: p.match_id,
+    team_id: p.team_id,
+    player_name: p.player_name,
+    player_id: p.player_id,
+    position: p.position,
+    minutes: p.minutes,
+    goals: p.goals,
+    assists: p.assists,
+    rating: p.rating,
+  }));
+  const { error: psErr } = await supabase.from("player_stats").insert(playerStatsPayload);
+  if (psErr) throw psErr;
+
+  const lineupPayload = allPlayerTemplates
+    .filter((p) => p.match_id === M1 || p.match_id === M2)
+    .map((p) => ({
+      match_id: p.match_id,
+      team_id: p.team_id,
+      player_name: p.player_name,
+      position: p.position,
+      is_starter: p.starter,
+      shirt_number: p.shirt_number,
+    }));
+  const { error: lnErr } = await supabase.from("lineups").insert(lineupPayload);
+  if (lnErr) throw lnErr;
+
+  // Fan Ratings (10 per completed match)
+  const sampleTen = users.slice(0, 10);
+  const ratingsPayload = [
+    ...sampleTen.map((u, idx) => ({ match_id: M1, user_id: u.id, stars: idx % 3 === 0 ? 4 : 5 })),
+    ...sampleTen.map((u, idx) => ({ match_id: M2, user_id: u.id, stars: idx % 2 === 0 ? 5 : 4 })),
+    ...sampleTen.map((u, idx) => ({ match_id: M3, user_id: u.id, stars: idx % 4 === 0 ? 3 : 4 })),
+  ];
+  await supabase.from("match_ratings").upsert(ratingsPayload, { onConflict: "match_id,user_id" });
+
+  // Fan POTM Votes (10 per completed match)
+  const votesPayload = [
+    ...sampleTen.map((u, idx) => ({
+      match_id: M1,
+      user_id: u.id,
+      player_name: idx < 6 ? "Marcus Silva" : idx < 9 ? "Leo Vance" : "Tariq Reed",
+    })),
+    ...sampleTen.map((u, idx) => ({
+      match_id: M2,
+      user_id: u.id,
+      player_name: idx < 5 ? "Leo Vance" : idx < 8 ? "Noah Brooks" : "Marcus Silva",
+    })),
+    ...sampleTen.map((u, idx) => ({
+      match_id: M3,
+      user_id: u.id,
+      player_name: idx < 6 ? "Devon Cole" : idx < 9 ? "Kai Takahashi" : "Elena Morales",
+    })),
+  ];
+  await supabase.from("match_votes").upsert(votesPayload, { onConflict: "match_id,user_id" });
+
+  // Match Comments
+  const { count: mcCount } = await supabase
+    .from("match_comments")
+    .select("*", { count: "exact", head: true });
+  if (!mcCount) {
+    const now = Date.now();
+    await supabase.from("match_comments").insert([
+      { match_id: M1, user_id: priya.id, body: "North Stand atmosphere was electric all 90 minutes! Marcus & Leo link-up was unreal.", created_at: new Date(now - 3600000 * 6).toISOString() },
+      { match_id: M1, user_id: fan.id, body: "Tariq Reed quietly dropped two assists from deep midfield. Huge performance.", created_at: new Date(now - 3600000 * 4).toISOString() },
+      { match_id: M1, user_id: coach.id, body: "Proud of the second-half pressing shape. Recovery session tomorrow at 4:30 PM!", created_at: new Date(now - 3600000 * 2).toISOString() },
+      { match_id: M2, user_id: noah.id, body: "Brutal to concede in the 88th down to 10 men, massive shift by our back line.", created_at: new Date(now - 3600000 * 5).toISOString() },
+      { match_id: M2, user_id: leo.id, body: "Harbor Stadium is never an easy place to play. Glad the equalizer found the top corner!", created_at: new Date(now - 3600000 * 3).toISOString() },
+      { match_id: M2, user_id: sam.id, body: "Best match of the season so far, non-stop end-to-end drama.", created_at: new Date(now - 3600000 * 1).toISOString() },
+      { match_id: M3, user_id: devon.id, body: "Kai's vision unlocked Solar Dome twice in the second half. Big three points!", created_at: new Date(now - 3600000 * 4).toISOString() },
+      { match_id: M3, user_id: elena.id, body: "Fair play to Thunder on the counter, we'll bounce back at Apex Arena.", created_at: new Date(now - 3600000 * 2).toISOString() },
+      { match_id: M3, user_id: sam.id, body: "Away section sounded louder than the home stands after the 84th minute!", created_at: new Date(now - 3600000 * 1).toISOString() },
+    ]);
+  }
+
+  // Tagged Fan Moments posts (2 per completed match)
+  const { count: taggedCount } = await supabase
+    .from("posts")
+    .select("*", { count: "exact", head: true })
+    .not("match_id", "is", null);
+
+  if (!taggedCount) {
+    const now = Date.now();
+    await supabase.from("posts").insert([
+      {
+        author_id: marcus.id,
+        body: "Still buzzing from that 3-1 win over Metro Thunder! Thank you Apex fans!",
+        media_type: "image",
+        media_url: "/images/post-celebration.jpg",
+        is_announcement: false,
+        is_pinned: false,
+        is_reel: false,
+        match_id: M1,
+        created_at: new Date(now - 3600000 * 20).toISOString(),
+      },
+      {
+        author_id: priya.id,
+        body: "Front row view for Marcus Silva's 82nd-minute dagger against Thunder!",
+        media_type: "image",
+        media_url: "/images/post-tifo.jpg",
+        is_announcement: false,
+        is_pinned: false,
+        is_reel: false,
+        match_id: M1,
+        created_at: new Date(now - 3600000 * 19).toISOString(),
+      },
+      {
+        author_id: leo.id,
+        body: "88th minute equalizer away at Harbor Stadium — never stop believing!",
+        media_type: "image",
+        media_url: "/images/post-freekick.jpg",
+        is_announcement: false,
+        is_pinned: false,
+        is_reel: false,
+        match_id: M2,
+        created_at: new Date(now - 3600000 * 14).toISOString(),
+      },
+      {
+        author_id: noah.id,
+        body: "Harbor Wolves left everything on the pitch for that 2-2 battle.",
+        media_type: "text",
+        media_url: null,
+        is_announcement: false,
+        is_pinned: false,
+        is_reel: false,
+        match_id: M2,
+        created_at: new Date(now - 3600000 * 13).toISOString(),
+      },
+      {
+        author_id: devon.id,
+        body: "Brace at Solar Dome! Metro Thunder travelling fans brought the noise.",
+        media_type: "image",
+        media_url: "/images/post-thunder.jpg",
+        is_announcement: false,
+        is_pinned: false,
+        is_reel: false,
+        match_id: M3,
+        created_at: new Date(now - 3600000 * 9).toISOString(),
+      },
+      {
+        author_id: sam.id,
+        body: "Sunset warmups before Solar vs Thunder — what a comeback victory!",
+        media_type: "image",
+        media_url: "/images/post-sunset.jpg",
+        is_announcement: false,
+        is_pinned: false,
+        is_reel: false,
+        match_id: M3,
+        created_at: new Date(now - 3600000 * 8).toISOString(),
+      },
+    ]);
+  }
+
+  // Upcoming Match Availability (6 playing, 2 not playing, 3 no reply including demoPlayer on M4!)
+  await supabase.from("match_availability").delete().in("match_id", [M4, M5]);
+  const nowIso = new Date().toISOString();
+  const availRows = [
+    // M4: Apex Strikers vs Solar United (Strikers: 6 playing, 2 not_playing, 3 no reply including player@demo.com)
+    { match_id: M4, player_id: marcus.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: M4, player_id: leo.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: M4, player_id: adrian.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: M4, player_id: jonas.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: M4, player_id: liam.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: M4, player_id: darius.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: M4, player_id: henrik.id, status: "not_playing", reason: "Injury", responded_at: nowIso },
+    { match_id: M4, player_id: andre.id, status: "not_playing", reason: "Travel", responded_at: nowIso },
+    // Left unanswered on M4: demoPlayer (player@demo.com), yusuf, kenji -> 3 no reply!
+
+    // M5: Harbor Wolves vs Apex Strikers (6 playing, 2 not_playing, 3 no reply)
+    { match_id: M5, player_id: demoPlayer.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: M5, player_id: marcus.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: M5, player_id: leo.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: M5, player_id: adrian.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: M5, player_id: jonas.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: M5, player_id: kenji.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: M5, player_id: yusuf.id, status: "not_playing", reason: "Injury", responded_at: nowIso },
+    { match_id: M5, player_id: liam.id, status: "not_playing", reason: "Personal", responded_at: nowIso },
+    { match_id: M5, player_id: noah.id, status: "playing", reason: null, responded_at: nowIso },
+
+    // M6 Metro Thunder sample availability for Organizer view
+    { match_id: "22222222-2222-2222-2222-222222222206", player_id: devon.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: "22222222-2222-2222-2222-222222222206", player_id: kai.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: "22222222-2222-2222-2222-222222222206", player_id: victor.id, status: "playing", reason: null, responded_at: nowIso },
+    { match_id: "22222222-2222-2222-2222-222222222206", player_id: cole.id, status: "not_playing", reason: "Travel", responded_at: nowIso },
+    { match_id: "22222222-2222-2222-2222-222222222206", player_id: mateo.id, status: "playing", reason: null, responded_at: nowIso },
+  ];
+
+  const { error: avErr } = await supabase
+    .from("match_availability")
+    .upsert(availRows, { onConflict: "match_id,player_id" });
+  if (avErr) throw avErr;
+
+  await seedRoleBasedChatSystem(userByEmail);
+}
+
+async function seedRoleBasedChatSystem(userByEmail) {
+  const { error: chatChk } = await supabase.from("room_reads").select("room_id").limit(1);
+  if (chatChk) {
+    console.warn(
+      `\n[Partial Seed] Run supabase/migrations/chat_system.sql in Supabase SQL Editor and re-run \`npm run seed\` to populate the 7-room chat system. (${chatChk.message})\n`
+    );
+    return;
+  }
+
+  console.log("Seeding 7-room role-based chat system...");
+  const fan = userByEmail.get("fan@demo.com");
+  const demoPlayer = userByEmail.get("player@demo.com");
+  const coach = userByEmail.get("coach@demo.com");
+  const organizer = userByEmail.get("organizer@demo.com");
+  const marcus = userByEmail.get("marcus@demo.com");
+  const leo = userByEmail.get("leo@demo.com");
+  const adrian = userByEmail.get("adrian@demo.com");
+  const jonas = userByEmail.get("jonas@demo.com");
+  const priya = userByEmail.get("priya@demo.com");
+  const sam = userByEmail.get("sam@demo.com");
+  const elena = userByEmail.get("elena@demo.com");
+  const nina = userByEmail.get("nina@demo.com");
+  const owen = userByEmail.get("owen@demo.com");
+  const devon = userByEmail.get("devon@demo.com");
+
+  const M1 = "22222222-2222-2222-2222-222222222201";
+  const M4 = "22222222-2222-2222-2222-222222222204";
+  const now = Date.now();
+  const min = 60_000;
+  const hr = 3_600_000;
+
+  // Ensure singleton official & coaches_desk + team + team_announce + match rooms exist
+  await supabase.rpc("ensure_singleton_chat_rooms");
+  await supabase.rpc("ensure_team_chat_rooms", { p_team_id: TEAM_IDS.strikers });
+
+  const [{ data: officialRoom }, { data: deskRoom }, { data: teamRoom }, { data: announceRoom }, { data: openMatchRoom }, { data: closedMatchRoom }] =
+    await Promise.all([
+      supabase.from("chat_rooms").select("id").eq("type", "official").limit(1).single(),
+      supabase.from("chat_rooms").select("id").eq("type", "coaches_desk").limit(1).single(),
+      supabase.from("chat_rooms").select("id").eq("type", "team").eq("team_id", TEAM_IDS.strikers).limit(1).single(),
+      supabase.from("chat_rooms").select("id").eq("type", "team_announce").eq("team_id", TEAM_IDS.strikers).limit(1).single(),
+      supabase.from("chat_rooms").select("id").eq("type", "match").eq("match_id", M4).limit(1).single(),
+      supabase.from("chat_rooms").select("id").eq("type", "match").eq("match_id", M1).limit(1).single(),
+    ]);
+
+  // Make sure M4 match room is OPEN right now for demo, and M1 match room is CLOSED
+  if (openMatchRoom) {
+    await supabase
+      .from("chat_rooms")
+      .update({
+        opens_at: new Date(now - 2 * hr).toISOString(),
+        closes_at: new Date(now + 24 * hr).toISOString(),
+      })
+      .eq("id", openMatchRoom.id);
+  }
+  if (closedMatchRoom) {
+    await supabase
+      .from("chat_rooms")
+      .update({
+        opens_at: new Date(now - 11 * 24 * hr).toISOString(),
+        closes_at: new Date(now - 9 * 24 * hr).toISOString(),
+      })
+      .eq("id", closedMatchRoom.id);
+  }
+
+  // Ensure DM between Coach and Demo Player
+  let { data: existingDm } = await supabase
+    .from("chat_rooms")
+    .select("id")
+    .eq("type", "dm")
+    .eq("team_id", TEAM_IDS.strikers)
+    .eq("created_by", coach.id)
+    .limit(1)
+    .maybeSingle();
+
+  if (!existingDm) {
+    const { data: createdDm } = await supabase
+      .from("chat_rooms")
+      .insert({
+        name: `${demoPlayer.name} • Coach DM`,
+        type: "dm",
+        team_id: TEAM_IDS.strikers,
+        description: `Private 1:1 thread between ${coach.name} and ${demoPlayer.name}`,
+        is_public: false,
+        created_by: coach.id,
+      })
+      .select("id")
+      .single();
+    existingDm = createdDm;
+  }
+  if (existingDm) {
+    await supabase.from("room_members").upsert([
+      { room_id: existingDm.id, user_id: coach.id, member_role: "member" },
+      { room_id: existingDm.id, user_id: demoPlayer.id, member_role: "member" },
+    ]);
+  }
+
+  // Ensure 3 Clans ("Match Day Chants", "Fitness Club", "Fantasy Tips")
+  const clanDefs = [
+    { name: "Match Day Chants", desc: "Chants, tifos, and stadium atmosphere meetups.", owner: priya.id, joinFan: true },
+    { name: "Fitness Club", desc: "Recovery drills, conditioning splits, and match fitness.", owner: leo.id, joinFan: true },
+    { name: "Fantasy Tips", desc: "Weekly captain picks, form guides, and stat trends.", owner: elena.id, joinFan: false },
+  ];
+  const clanRooms = [];
+  for (const c of clanDefs) {
+    let { data: found } = await supabase
+      .from("chat_rooms")
+      .select("id, name")
+      .eq("type", "clan")
+      .eq("name", c.name)
+      .maybeSingle();
+    if (!found) {
+      const { data: created } = await supabase
+        .from("chat_rooms")
+        .insert({
+          name: c.name,
+          type: "clan",
+          description: c.desc,
+          is_public: true,
+          created_by: c.owner,
+        })
+        .select("id, name")
+        .single();
+      found = created;
+    }
+    if (found) {
+      clanRooms.push({ ...found, joinFan: c.joinFan, owner: c.owner });
+      const members = [
+        { room_id: found.id, user_id: c.owner, member_role: "admin" },
+        { room_id: found.id, user_id: priya.id, member_role: c.owner === priya.id ? "admin" : "member" },
+        { room_id: found.id, user_id: sam.id, member_role: "member" },
+        { room_id: found.id, user_id: elena.id, member_role: c.owner === elena.id ? "admin" : "member" },
+      ];
+      if (c.joinFan) {
+        members.push({ room_id: found.id, user_id: fan.id, member_role: "member" });
+      }
+      await supabase.from("room_members").upsert(members, { onConflict: "room_id,user_id" });
+    }
+  }
+
+  // Seed fresh messages across all 7 room types (idempotent check via existing message count in officialRoom)
+  const { count: offMsgCount } = officialRoom
+    ? await supabase.from("messages").select("*", { count: "exact", head: true }).eq("room_id", officialRoom.id)
+    : { count: 0 };
+
+  if (!offMsgCount) {
+    const batch = [];
+    const pushMsg = (roomId, senderId, kind, body, minsAgo, pinned = false) => {
+      if (!roomId) return;
+      batch.push({
+        room_id: roomId,
+        sender_id: senderId,
+        kind,
+        body,
+        is_pinned: pinned,
+        created_at: new Date(now - minsAgo * min).toISOString(),
+      });
+    };
+
+    // Official (2 organizer posts)
+    pushMsg(officialRoom?.id, organizer.id, "text", "Welcome to Matchday Week! Gates open 90 mins early with +50 pt QR check-ins at North & East gates.", 480, true);
+    pushMsg(officialRoom?.id, organizer.id, "text", "Club Store flash update: use up to 20% off with FanZone points on all new 26 Home Jerseys.", 140, false);
+
+    // Coaches Desk (4 messages)
+    pushMsg(deskRoom?.id, organizer.id, "text", "Coaches — kickoff for Strikers vs Solar is locked at 6:00 PM on Pitch 1.", 360);
+    pushMsg(deskRoom?.id, coach.id, "text", "Copy that. Squad availability checks are live and we have 11 fit players.", 320);
+    pushMsg(deskRoom?.id, organizer.id, "text", "Match Day Room opens 2 hours prior. Let me know if floodlight warmups need earlier slot.", 210);
+    pushMsg(deskRoom?.id, coach.id, "text", "4:45 PM warmup slot is ideal. Thanks!", 180);
+
+    // Team Room (12 messages + 1 pinned + 1 system message)
+    pushMsg(teamRoom?.id, coach.id, "text", "Tactical focus this week: compact 4-3-3 press on Solar's deep pivot. Arrive 75 mins pre-kickoff.", 600, true);
+    pushMsg(teamRoom?.id, marcus.id, "text", "Copy Coach! Feeling fresh after yesterday's finishing drills.", 540);
+    pushMsg(teamRoom?.id, leo.id, "text", "Are we wearing the crimson home kit or white alternate?", 500);
+    pushMsg(teamRoom?.id, coach.id, "text", "Crimson home kit with white socks.", 470);
+    pushMsg(teamRoom?.id, adrian.id, "text", "Keepers hitting set-piece timing 15 mins before the main group.", 430);
+    pushMsg(teamRoom?.id, jonas.id, "text", "Back four video clips are in our training notes—great spacing vs Thunder.", 390);
+    pushMsg(teamRoom?.id, null, "system", "Henrik Lind can't make it to Apex Strikers vs Solar United. Reason: Injury", 300);
+    pushMsg(teamRoom?.id, demoPlayer.id, "text", "Wishing Henrik a speedy recovery! Happy to cover extra box-to-box shifts.", 260);
+    pushMsg(teamRoom?.id, marcus.id, "text", "We'll press high from the first whistle!", 220);
+    pushMsg(teamRoom?.id, leo.id, "text", "Half-space runs looked sharp in the rondo today.", 160);
+    pushMsg(teamRoom?.id, coach.id, "text", "Everyone confirm Playing / Not playing on Schedule before 6 PM tonight.", 95);
+    pushMsg(teamRoom?.id, demoPlayer.id, "text", "On it right now Coach!", 45);
+
+    // Team Announcements (3 coach posts)
+    pushMsg(announceRoom?.id, coach.id, "text", "Squad Meeting: Video review Friday at 5:00 PM in Team Room B before Saturday's fixture.", 700, true);
+    pushMsg(announceRoom?.id, coach.id, "text", "Open pitch warmup begins 45 minutes prior to kickoff—thanks to all fans coming early!", 420);
+    pushMsg(announceRoom?.id, coach.id, "text", "Starting XI locks 60 minutes before kickoff. Check Schedule for matchday info.", 110);
+
+    // Coach <-> Demo Player DM (5 messages)
+    pushMsg(existingDm?.id, coach.id, "text", "Hey Tariq, great pair of assists in our last win.", 520);
+    pushMsg(existingDm?.id, demoPlayer.id, "text", "Thanks Coach! Felt good finding Marcus between the lines.", 490);
+    pushMsg(existingDm?.id, coach.id, "text", "We need that same tempo against Solar United's high line.", 310);
+    pushMsg(existingDm?.id, demoPlayer.id, "text", "100% ready—working on first-time switches this week.", 280);
+    pushMsg(existingDm?.id, coach.id, "text", "Remember to confirm your match availability on the Schedule tab!", 60);
+
+    // Open Match Day Room M4 (15 fan + 2 player + 1 organizer = 18 messages)
+    pushMsg(openMatchRoom?.id, organizer.id, "text", "Match Day Room is LIVE! Gates open early with +50 pt QR stands at North Gate.", 190, true);
+    pushMsg(openMatchRoom?.id, fan.id, "text", "Who else is already outside Apex Arena?! Atmosphere is building fast!", 175);
+    pushMsg(openMatchRoom?.id, priya.id, "text", "North Stand flags are going up right now!", 165);
+    pushMsg(openMatchRoom?.id, nina.id, "text", "Grabbed two coffees and scanned FANZONE50—easy +50 points!", 150);
+    pushMsg(openMatchRoom?.id, owen.id, "text", "Score prediction: Apex Strikers 3-1 Solar United!", 140);
+    pushMsg(openMatchRoom?.id, elena.id, "text", "Solar United away section is packed too—expect a proper battle!", 130);
+    pushMsg(openMatchRoom?.id, marcus.id, "text", "Just arrived at the stadium! Thank you all for turning out early!", 118);
+    pushMsg(openMatchRoom?.id, fan.id, "text", "MARCUS!! Score two tonight!", 112);
+    pushMsg(openMatchRoom?.id, sam.id, "text", "Camera gear is ready behind the south goal!", 104);
+    pushMsg(openMatchRoom?.id, priya.id, "text", "Let's test the 12th-minute scarf wave when teams walk out.", 96);
+    pushMsg(openMatchRoom?.id, nina.id, "text", "Anyone wearing the new crimson jersey?", 85);
+    pushMsg(openMatchRoom?.id, owen.id, "text", "Got mine via points discount yesterday—fits great.", 78);
+    pushMsg(openMatchRoom?.id, leo.id, "text", "Warmup pitch looks slick and fast tonight. Let's go!", 65);
+    pushMsg(openMatchRoom?.id, fan.id, "text", "Big shoutout to the coaching staff for open training!", 54);
+    pushMsg(openMatchRoom?.id, elena.id, "text", "Solar's counter-attack is dangerous—watch the flanks!", 42);
+    pushMsg(openMatchRoom?.id, sam.id, "text", "15 minutes until team sheets drop!", 30);
+    pushMsg(openMatchRoom?.id, priya.id, "text", "Drums are warmed up. North Stand let's make some noise!", 18);
+    pushMsg(openMatchRoom?.id, fan.id, "text", "Kickoff countdown is on! 🔥", 8);
+
+    // Closed Match Room M1
+    pushMsg(closedMatchRoom?.id, null, "system", "Full time: Apex Strikers 3-1 Metro Thunder", 14400);
+    pushMsg(closedMatchRoom?.id, fan.id, "text", "What a performance under the floodlights!", 14380);
+
+    // 3 Clans (6-8 messages each)
+    const clanScripts = [
+      [
+        { u: priya, b: "Match Day Chants sheet is pinned—bring your scarves to Gate B!", p: true },
+        { u: fan, b: "Count me in! Bringing two friends." },
+        { u: nina, b: "Drum cadence starts 10 minutes before kickoff." },
+        { u: owen, b: "New chant for Leo Vance sounds awesome." },
+        { u: sam, b: "Recording wide-angle shots of the North Stand tifo!" },
+        { u: fan, b: "Let's make it loud all 90 minutes!" },
+      ],
+      [
+        { u: leo, b: "Post-match recovery tip: 15 mins mobility + hydration within 30 mins.", p: true },
+        { u: fan, b: "Joined the 5K stadium run challenge this Sunday!" },
+        { u: marcus, b: "Core stability circuits make a huge difference in the 80th minute." },
+        { u: owen, b: "Anyone doing interval sprints tomorrow morning?" },
+        { u: nina, b: "Meet at Harbor Track at 8:00 AM!" },
+        { u: leo, b: "Love the consistency in this group." },
+      ],
+      [
+        { u: elena, b: "Fantasy Tips: Marcus Silva & Devon Cole are top captain picks this round!", p: true },
+        { u: sam, b: "Don't sleep on Kai Takahashi for assists." },
+        { u: devon, b: "Appreciate the backing! Ready to deliver." },
+        { u: elena, b: "Clean sheet odds favor Strikers at home." },
+        { u: sam, b: "Check the Players tab after full time to verify bonus ratings." },
+        { u: elena, b: "Drop your starting differentials below!" },
+      ],
+    ];
+
+    clanRooms.forEach((cr, idx) => {
+      const script = clanScripts[idx] || [];
+      script.forEach((m, mIdx) => {
+        pushMsg(cr.id, m.u.id, "text", m.b, 200 - mIdx * 22, Boolean(m.p));
+      });
+    });
+
+    const { data: insertedMsgs } = await supabase.from("messages").insert(batch).select("id, room_id, kind");
+
+    // Add reactions to open Match Day Room messages
+    if (insertedMsgs && openMatchRoom) {
+      const matchMsgs = insertedMsgs.filter((m) => m.room_id === openMatchRoom.id && m.kind === "text");
+      const reactions = [];
+      if (matchMsgs[0]) {
+        reactions.push({ message_id: matchMsgs[0].id, user_id: fan.id, emoji: "🔥" });
+        reactions.push({ message_id: matchMsgs[0].id, user_id: priya.id, emoji: "👏" });
+      }
+      if (matchMsgs[6]) {
+        reactions.push({ message_id: matchMsgs[6].id, user_id: fan.id, emoji: "❤️" });
+        reactions.push({ message_id: matchMsgs[6].id, user_id: nina.id, emoji: "🔥" });
+        reactions.push({ message_id: matchMsgs[6].id, user_id: owen.id, emoji: "👍" });
+      }
+      if (reactions.length > 0) {
+        await supabase.from("message_reactions").upsert(reactions);
+      }
+    }
+  }
 }
 
 main().catch((err) => {

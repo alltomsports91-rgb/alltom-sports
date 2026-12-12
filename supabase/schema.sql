@@ -280,7 +280,7 @@ begin
     new.id,
     v_name,
     v_role,
-    coalesce(new.raw_user_meta_data->>'avatar_url', 'https://picsum.photos/seed/' || left(new.id::text, 8) || '/200/200'),
+    new.raw_user_meta_data->>'avatar_url',
     v_team_id
   )
   on conflict (id) do nothing;

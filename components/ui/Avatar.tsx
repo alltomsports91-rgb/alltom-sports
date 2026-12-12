@@ -8,15 +8,22 @@ interface AvatarProps {
 }
 
 const SIZES = {
-  xs: "h-7 w-7 text-xs",
+  xs: "h-7 w-7 text-[10px]",
   sm: "h-9 w-9 text-xs",
-  md: "h-11 w-11 text-sm",
+  md: "h-10 w-10 text-xs",
   lg: "h-16 w-16 text-lg",
   xl: "h-20 w-20 text-xl",
 };
 
+function getInitials(name?: string | null): string {
+  const parts = (name || "FZ").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "FZ";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 export function Avatar({ src, name, size = "md", className = "" }: AvatarProps) {
-  const initial = (name || "F").trim().charAt(0).toUpperCase();
+  const initials = getInitials(name);
   const sizeClass = SIZES[size];
 
   if (src) {
@@ -24,16 +31,16 @@ export function Avatar({ src, name, size = "md", className = "" }: AvatarProps) 
       <img
         src={src}
         alt={name || "User avatar"}
-        className={`${sizeClass} shrink-0 rounded-full border border-white/10 object-cover bg-slate-800 ${className}`}
+        className={`${sizeClass} shrink-0 rounded-full border border-slate-200 object-cover bg-slate-100 ${className}`}
       />
     );
   }
 
   return (
     <div
-      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-500/15 font-bold text-emerald-300 ${className}`}
+      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-[#c8102e] font-extrabold tracking-tight text-white ${className}`}
     >
-      {initial}
+      {initials}
     </div>
   );
 }

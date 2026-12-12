@@ -46,7 +46,7 @@ export function ReelsFeed({ onOpenComments }: ReelsFeedProps) {
     try {
       const { data, error } = await supabase
         .from("posts")
-        .select("*, author:profiles(*), likes(user_id), comments(id)")
+        .select("*, author:profiles!posts_author_id_fkey(*), likes(user_id), comments(id)")
         .eq("is_reel", true)
         .order("created_at", { ascending: false })
         .limit(20);

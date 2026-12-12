@@ -3,542 +3,762 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Award, Edit, Share2, Trophy } from "lucide-react";
+import { AlertCircle, Calendar, Clock, MapPin, MessageCircle, RefreshCw, ShieldAlert, Trophy } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { ScoreboardHeader } from "@/components/schedule/match-detail/ScoreboardHeader";
+import { SummaryTab } from "@/components/schedule/match-detail/SummaryTab";
+import { TimelineTab } from "@/components/schedule/match-detail/TimelineTab";
+import { StatsTab } from "@/components/schedule/match-detail/StatsTab";
+import { PlayersTab } from "@/components/schedule/match-detail/PlayersTab";
+import { FansTab } from "@/components/schedule/match-detail/FansTab";
+import { enrichCompletedMatchData } from "@/components/schedule/match-detail/fallbackData";
+import {
+  AvailabilityBar,
+  buildTeamAvailabilityGroups,
+  NotPlayingReasonSheet,
+  SquadAvailabilitySheet,
+} from "@/components/schedule/AvailabilityControls";
+import { CardListSkeleton, Skeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { useApp } from "@/components/AuthProvider";
 import { useToast } from "@/components/ToastProvider";
 import { createClient } from "@/lib/supabase/client";
-import type { Match, PlayerStat } from "@/lib/types";
-import { isAdminRole, isSupabaseConfigured } from "@/lib/utils";
+import {
+  canEditTeamData,
+  canModerateChat,
+  canSeeAvailability,
+  canSetAvailability,
+} from "@/lib/permissions";
+import { isRoomOpen } from "@/lib/chatPermissions";
+import type {
+  ChatRoom,
+  LineupPlayer,
+  Match,
+  MatchAvailability,
+  MatchComment,
+  MatchEvent,
+  MatchRating,
+  MatchTeamStats,
+  MatchVote,
+  PlayerStat,
+  Post,
+  Profile,
+} from "@/lib/types";
+import { isSupabaseConfigured } from "@/lib/utils";
 
-const STAT_LABELS: Record<string, string> = {
-  possession: "Possession %",
-  shots: "Total Shots",
-  shots_on_target: "Shots on Target",
-  passes: "Passes",
-  corners: "Corners",
-};
+type MatchTabKey = "summary" | "timeline" | "stats" | "players" | "fans";
+
+const TABS: { key: MatchTabKey; label: string }[] = [
+  { key: "summary", label: "Summary" },
+  { key: "timeline", label: "Timeline" },
+  { key: "stats", label: "Stats" },
+  { key: "players", label: "Players" },
+  { key: "fans", label: "Fans" },
+];
+
+function isValidTab(val: string): val is MatchTabKey {
+  return TABS.some((t) => t.key === val);
+}
+
+function MatchDetailSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="bg-[#b72a32]/90 px-4 py-6 space-y-4">
+        <div className="flex justify-between">
+          <Skeleton className="h-6 w-20 bg-white/25" />
+          <Skeleton className="h-6 w-24 bg-white/25" />
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <Skeleton className="h-14 w-14 rounded-full bg-white/25" />
+          <Skeleton className="h-10 w-24 rounded-xl bg-white/25" />
+          <Skeleton className="h-14 w-14 rounded-full bg-white/25" />
+        </div>
+      </div>
+      <div className="px-3.5 space-y-4">
+        <Skeleton className="h-12 w-full rounded-2xl" />
+        <CardListSkeleton count={3} />
+      </div>
+    </div>
+  );
+}
 
 function MatchDetailContent() {
   const params = useParams<{ matchId: string }>();
   const router = useRouter();
-  const { user, profile } = useApp();
+  const matchId = params.matchId;
+
+  const { user, profile, loading: authLoading } = useApp();
   const { showToast } = useToast();
   const supabase = createClient();
 
-  const matchId = params?.matchId;
-  const isAdmin = isAdminRole(profile?.role);
-
+  const [activeTab, setActiveTab] = useState<MatchTabKey>("summary");
   const [match, setMatch] = useState<Match | null>(null);
+  const [events, setEvents] = useState<MatchEvent[]>([]);
+  const [teamStats, setTeamStats] = useState<MatchTeamStats[]>([]);
   const [playerStats, setPlayerStats] = useState<PlayerStat[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [sharing, setSharing] = useState(false);
-
-  // Admin Result Form
-  const [resultOpen, setResultOpen] = useState(false);
-  const [homeScore, setHomeScore] = useState("0");
-  const [awayScore, setAwayScore] = useState("0");
-  const [summaryText, setSummaryText] = useState("");
-  const [newPlayerName, setNewPlayerName] = useState("");
-  const [newPlayerTeamId, setNewPlayerTeamId] = useState("");
-  const [newPlayerGoals, setNewPlayerGoals] = useState("1");
-  const [newPlayerAssists, setNewPlayerAssists] = useState("0");
-  const [newPlayerRating, setNewPlayerRating] = useState("8.5");
-  const [postAnnouncement, setPostAnnouncement] = useState(true);
+  const [lineups, setLineups] = useState<LineupPlayer[]>([]);
+  const [ratings, setRatings] = useState<MatchRating[]>([]);
+  const [votes, setVotes] = useState<MatchVote[]>([]);
+  const [moments, setMoments] = useState<Post[]>([]);
+  const [comments, setComments] = useState<MatchComment[]>([]);
+  const [availabilityRows, setAvailabilityRows] = useState<MatchAvailability[]>([]);
+  const [players, setPlayers] = useState<Profile[]>([]);
+  const [matchRoom, setMatchRoom] = useState<ChatRoom | null>(null);
+  const [resultSheetOpen, setResultSheetOpen] = useState(false);
+  const [resultHomeScore, setResultHomeScore] = useState("2");
+  const [resultAwayScore, setResultAwayScore] = useState("1");
+  const [resultSummary, setResultSummary] = useState("");
   const [savingResult, setSavingResult] = useState(false);
 
-  const loadMatch = useCallback(async () => {
-    if (!matchId || !isSupabaseConfigured()) {
-      setLoading(false);
-      return;
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [availabilitySaving, setAvailabilitySaving] = useState(false);
+  const [reasonSheetOpen, setReasonSheetOpen] = useState(false);
+  const [rosterSheetTeamId, setRosterSheetTeamId] = useState<string | undefined>(undefined);
+  const [rosterSheetOpen, setRosterSheetOpen] = useState(false);
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  const allowEditTeamData = canEditTeamData(profile?.role);
+  const allowModerateComments = canModerateChat(profile?.role);
+
+  useEffect(() => {
+    const t = setTimeout(() => setNowMs(Date.now()), 0);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/login");
     }
-    setLoading(true);
-    try {
-      const [{ data: matchRow }, { data: statsRows }] = await Promise.all([
-        supabase
+  }, [authLoading, router, user]);
+
+  useEffect(() => {
+    const syncFromHash = () => {
+      const h = window.location.hash.replace("#", "").toLowerCase();
+      if (isValidTab(h)) {
+        setActiveTab(h);
+      }
+    };
+    const t = setTimeout(syncFromHash, 0);
+    window.addEventListener("hashchange", syncFromHash);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("hashchange", syncFromHash);
+    };
+  }, []);
+
+  const handleSelectTab = (tab: MatchTabKey) => {
+    setActiveTab(tab);
+    window.history.replaceState(null, "", `#${tab}`);
+  };
+
+  const loadMatchDetail = useCallback(
+    async (silent = false) => {
+      if (!isSupabaseConfigured() || !matchId) {
+        setLoading(false);
+        return;
+      }
+      if (!silent) {
+        setLoading(true);
+        setErrorMsg(null);
+      }
+
+      try {
+        let matchRowData: Match | null = null;
+        const { data: extMatchRow, error: extMatchErr } = await supabase
           .from("matches")
           .select(
-            "*, home_team:teams!matches_home_team_id_fkey(*), away_team:teams!matches_away_team_id_fkey(*)"
+            "*, home_team:teams!matches_home_team_id_fkey(*), away_team:teams!matches_away_team_id_fkey(*), player_of_match:profiles!matches_player_of_match_id_fkey(*)"
           )
           .eq("id", matchId)
-          .single(),
-        supabase
-          .from("player_stats")
-          .select("*, team:teams(*)")
-          .eq("match_id", matchId)
-          .order("rating", { ascending: false }),
-      ]);
+          .single();
 
-      if (matchRow) {
-        const m = matchRow as Match;
-        setMatch(m);
-        setHomeScore(String(m.home_score ?? 0));
-        setAwayScore(String(m.away_score ?? 0));
-        setSummaryText(m.summary || "");
-        setNewPlayerTeamId(m.home_team_id);
+        if (extMatchRow) {
+          matchRowData = extMatchRow as Match;
+        } else {
+          // Graceful fallback if match_stats columns are not migrated yet
+          const { data: basicMatchRow, error: basicMatchErr } = await supabase
+            .from("matches")
+            .select(
+              "*, home_team:teams!matches_home_team_id_fkey(*), away_team:teams!matches_away_team_id_fkey(*)"
+            )
+            .eq("id", matchId)
+            .single();
+          if (basicMatchErr || !basicMatchRow) {
+            setErrorMsg(extMatchErr?.message || basicMatchErr?.message || "Match could not be loaded.");
+            setMatch(null);
+            return;
+          }
+          matchRowData = basicMatchRow as Match;
+        }
+
+        const allowAvailRead =
+          canSeeAvailability(profile?.role) || canSetAvailability(profile?.role);
+
+        const [
+          { data: eventRows },
+          { data: teamStatRows },
+          { data: playerStatRows },
+          { data: lineupRows },
+          { data: ratingRows },
+          { data: voteRows },
+          { data: commentRows },
+          { data: momentRows },
+          { data: availRows },
+          { data: playerProfiles },
+          { data: roomRow },
+        ] = await Promise.all([
+          supabase
+            .from("match_events")
+            .select("*")
+            .eq("match_id", matchId)
+            .order("minute", { ascending: true }),
+          supabase.from("match_team_stats").select("*").eq("match_id", matchId),
+          supabase
+            .from("player_stats")
+            .select("*")
+            .eq("match_id", matchId)
+            .order("rating", { ascending: false }),
+          supabase
+            .from("lineups")
+            .select("*")
+            .eq("match_id", matchId)
+            .order("is_starter", { ascending: false })
+            .order("shirt_number", { ascending: true }),
+          supabase.from("match_ratings").select("*").eq("match_id", matchId),
+          supabase.from("match_votes").select("*").eq("match_id", matchId),
+          supabase
+            .from("match_comments")
+            .select("*, author:profiles!match_comments_user_id_fkey(*)")
+            .eq("match_id", matchId)
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("posts")
+            .select("*, author:profiles!posts_author_id_fkey(*)")
+            .eq("match_id", matchId)
+            .order("created_at", { ascending: false })
+            .limit(12),
+          allowAvailRead
+            ? supabase
+                .from("match_availability")
+                .select("*, player:profiles!match_availability_player_id_fkey(*)")
+                .eq("match_id", matchId)
+            : Promise.resolve({ data: [] }),
+          supabase.from("profiles").select("*").eq("role", "player").order("name"),
+          supabase
+            .from("chat_rooms")
+            .select("*")
+            .eq("type", "match")
+            .eq("match_id", matchId)
+            .maybeSingle(),
+        ]);
+
+        const enriched = enrichCompletedMatchData({
+          match: matchRowData,
+          events: (eventRows as MatchEvent[]) || [],
+          teamStats: (teamStatRows as MatchTeamStats[]) || [],
+          playerStats: (playerStatRows as PlayerStat[]) || [],
+          lineups: (lineupRows as LineupPlayer[]) || [],
+          ratings: (ratingRows as MatchRating[]) || [],
+          votes: (voteRows as MatchVote[]) || [],
+        });
+
+        setMatch(enriched.match);
+        setEvents(enriched.events);
+        setTeamStats(enriched.teamStats);
+        setPlayerStats(enriched.playerStats);
+        setLineups(enriched.lineups);
+        setRatings(enriched.ratings);
+        setVotes(enriched.votes);
+        setComments((commentRows as MatchComment[]) || []);
+        setMoments((momentRows as Post[]) || []);
+        setAvailabilityRows((availRows as MatchAvailability[]) || []);
+        setPlayers((playerProfiles as Profile[]) || []);
+        setMatchRoom((roomRow as ChatRoom | null) ?? null);
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : "Failed to load match details.");
+      } finally {
+        if (!silent) setLoading(false);
       }
-      setPlayerStats((statsRows as PlayerStat[]) || []);
-    } finally {
-      setLoading(false);
-    }
-  }, [matchId, supabase]);
+    },
+    [matchId, profile, supabase]
+  );
 
   useEffect(() => {
     const t = setTimeout(() => {
-      void loadMatch();
+      void loadMatchDetail(false);
     }, 0);
     return () => clearTimeout(t);
-  }, [loadMatch]);
+  }, [loadMatchDetail]);
 
-  const topPerformer = useMemo(() => {
-    if (!playerStats.length) return null;
-    return [...playerStats].sort((a, b) => Number(b.rating) - Number(a.rating))[0];
-  }, [playerStats]);
+  useEffect(() => {
+    if (!isSupabaseConfigured() || !matchId) return;
 
-  const handleShareToWall = async () => {
-    if (!user || !match) return;
-    setSharing(true);
+    const channel = supabase
+      .channel(`match_detail_${matchId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "match_votes",
+          filter: `match_id=eq.${matchId}`,
+        },
+        () => {
+          void loadMatchDetail(true);
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "match_ratings",
+          filter: `match_id=eq.${matchId}`,
+        },
+        () => {
+          void loadMatchDetail(true);
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "match_comments",
+          filter: `match_id=eq.${matchId}`,
+        },
+        () => {
+          void loadMatchDetail(true);
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "match_availability",
+          filter: `match_id=eq.${matchId}`,
+        },
+        () => {
+          void loadMatchDetail(true);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [loadMatchDetail, matchId, supabase]);
+
+  const availabilityGroups = useMemo(
+    () =>
+      match ? buildTeamAvailabilityGroups(match, availabilityRows, players, profile) : [],
+    [availabilityRows, match, players, profile]
+  );
+
+  const myAvailability = useMemo(
+    () => availabilityRows.find((r) => r.player_id === user?.id) ?? null,
+    [availabilityRows, user?.id]
+  );
+
+  const handleSetAvailability = async (
+    targetMatch: Match,
+    status: "playing" | "not_playing",
+    reason?: string
+  ) => {
+    if (!user) return;
+    const prevSnapshot = availabilityRows;
+    const optimisticRow: MatchAvailability = {
+      match_id: targetMatch.id,
+      player_id: user.id,
+      status,
+      reason: status === "not_playing" ? reason || null : null,
+      responded_at: new Date().toISOString(),
+    };
+    setAvailabilityRows((prev) => [
+      ...prev.filter((r) => !(r.match_id === targetMatch.id && r.player_id === user.id)),
+      optimisticRow,
+    ]);
+    setAvailabilitySaving(true);
     try {
-      const title =
-        match.status === "completed"
-          ? `Full Time: ${match.home_team?.name} ${match.home_score} - ${match.away_score} ${match.away_team?.name}!`
-          : `Upcoming Match: ${match.home_team?.name} vs ${match.away_team?.name} at ${match.venue}!`;
-      const body = match.summary ? `${title}\n\n${match.summary}` : title;
-
-      const { error } = await supabase.from("posts").insert({
-        author_id: user.id,
-        body,
-        media_type: "text",
-        is_reel: false,
-        is_announcement: false,
-        is_pinned: false,
+      const res = await fetch(`/api/matches/${targetMatch.id}/availability`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, reason }),
       });
-      if (error) {
-        showToast(error.message, "error");
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setAvailabilityRows(prevSnapshot);
+        showToast(json.error || "Could not save response", "error");
         return;
       }
-      showToast("Match shared to Wall!", "success");
-      router.push("/wall");
+
+      setReasonSheetOpen(false);
+      showToast("Response saved", "success");
+      await loadMatchDetail(true);
+    } catch {
+      setAvailabilityRows(prevSnapshot);
+      showToast("Network error saving response", "error");
     } finally {
-      setSharing(false);
+      setAvailabilitySaving(false);
     }
   };
 
-  const handleSaveResult = async (e: React.FormEvent) => {
+  if (loading || authLoading) {
+    return <MatchDetailSkeleton />;
+  }
+
+  if (errorMsg || !match) {
+    return (
+      <div className="p-4">
+        <div className="bg-white rounded-2xl border border-slate-100 p-6 text-center space-y-3">
+          <AlertCircle className="w-8 h-8 text-[#b72a32] mx-auto" />
+          <EmptyState
+            title="Unable to load match"
+            description={errorMsg || "This match may have been removed."}
+          />
+          <button
+            type="button"
+            onClick={() => void loadMatchDetail(false)}
+            className="min-h-[44px] px-5 rounded-xl bg-[#b72a32] text-white text-xs font-bold inline-flex items-center gap-1.5"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const isCompleted = match.status === "completed";
+
+  const roomWindow = matchRoom
+    ? isRoomOpen(matchRoom, nowMs ?? undefined)
+    : { open: false, reason: "not_open_yet" as const };
+
+  const handleSaveMatchResult = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!match || !isAdmin || !user) return;
+    if (!allowEditTeamData) return;
     setSavingResult(true);
     try {
-      const hScore = parseInt(homeScore, 10) || 0;
-      const aScore = parseInt(awayScore, 10) || 0;
-
-      const { error: upErr } = await supabase
-        .from("matches")
-        .update({
-          status: "completed",
-          home_score: hScore,
-          away_score: aScore,
-          summary: summaryText.trim(),
-          team_stats:
-            Object.keys(match.team_stats || {}).length > 0
-              ? match.team_stats
-              : {
-                  possession: { home: 52, away: 48 },
-                  shots: { home: 12, away: 10 },
-                  shots_on_target: { home: 6, away: 4 },
-                },
-        })
-        .eq("id", match.id);
-
-      if (upErr) {
-        showToast(upErr.message, "error");
-        return;
-      }
-
-      if (newPlayerName.trim() && newPlayerTeamId) {
-        await supabase.from("player_stats").insert({
-          match_id: match.id,
-          player_name: newPlayerName.trim(),
-          team_id: newPlayerTeamId,
-          goals: parseInt(newPlayerGoals, 10) || 0,
-          assists: parseInt(newPlayerAssists, 10) || 0,
-          rating: parseFloat(newPlayerRating) || 7.5,
-        });
-      }
-
-      const headline = `Result: ${match.home_team?.name} ${hScore} - ${aScore} ${match.away_team?.name}`;
-      if (postAnnouncement) {
-        await supabase.from("posts").insert({
-          author_id: user.id,
-          body: `${headline}\n\n${summaryText.trim()}`,
-          media_type: "text",
-          is_announcement: true,
-          is_pinned: false,
-          is_reel: false,
-        });
-      }
-
-      await fetch("/api/admin/notify", {
+      const res = await fetch("/api/chat/match-result", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          text: headline,
-          link: `/schedule/${match.id}`,
+          match_id: match.id,
+          home_score: Number(resultHomeScore) || 0,
+          away_score: Number(resultAwayScore) || 0,
+          summary: resultSummary.trim() || undefined,
         }),
       });
-
-      showToast("Match result saved!", "success");
-      setNewPlayerName("");
-      setResultOpen(false);
-      await loadMatch();
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        showToast(json.error || "Could not save result", "error");
+        return;
+      }
+      showToast("Full-time result saved & posted to Match Chat!", "success");
+      setResultSheetOpen(false);
+      await loadMatchDetail(false);
     } finally {
       setSavingResult(false);
     }
   };
 
-  return (
-    <AppShell>
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <Link
-            href="/schedule"
-            aria-label="Back to Schedule"
-            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-800 bg-[#101726] text-slate-200"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
+  const renderJoinMatchChat = () => {
+    if (!matchRoom) return null;
+    if (!roomWindow.open) {
+      const hint =
+        roomWindow.reason === "closed"
+          ? "Chat closed"
+          : "Opens 2 hours before kickoff";
+      return (
+        <button
+          type="button"
+          disabled
+          title={hint}
+          className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-100 px-4 text-xs font-bold text-slate-500 flex items-center justify-center gap-2 cursor-not-allowed"
+        >
+          <MessageCircle className="w-4 h-4" />
+          <span>Join match chat • {hint}</span>
+        </button>
+      );
+    }
+    return (
+      <Link
+        href={`/chats/${matchRoom.id}`}
+        className="w-full min-h-[44px] rounded-2xl bg-slate-900 text-white px-4 text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm hover:bg-slate-800 transition"
+      >
+        <MessageCircle className="w-4 h-4" />
+        <span>Join match chat →</span>
+      </Link>
+    );
+  };
 
-          <div className="flex items-center gap-2">
-            {isAdmin && match && (
-              <button
-                type="button"
-                onClick={() => setResultOpen(true)}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl bg-orange-500 px-3.5 text-xs font-extrabold text-slate-950"
-              >
-                <Edit className="h-3.5 w-3.5" />
-                Add Result
-              </button>
-            )}
-            {match && (
-              <button
-                type="button"
-                disabled={sharing}
-                onClick={handleShareToWall}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl bg-emerald-500 px-3.5 text-xs font-extrabold text-slate-950"
-              >
-                <Share2 className="h-3.5 w-3.5" />
-                Share to Wall
-              </button>
-            )}
-          </div>
+  // Lightweight view for upcoming matches
+  if (!isCompleted) {
+    const dt = new Date(match.starts_at);
+    return (
+      <div className="pb-8">
+        <ScoreboardHeader match={match} events={[]} />
+
+        <div className="px-3.5 py-4 space-y-4">
+          {renderJoinMatchChat()}
+
+          {allowEditTeamData && (
+            <button
+              type="button"
+              onClick={() => {
+                setResultHomeScore("0");
+                setResultAwayScore("0");
+                setResultSummary(match.summary || "");
+                setResultSheetOpen(true);
+              }}
+              className="w-full min-h-[44px] rounded-2xl bg-[#b72a32] text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm"
+            >
+              <Trophy className="w-4 h-4" />
+              Record Full-Time Result
+            </button>
+          )}
+          <section className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm space-y-3">
+            <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+              Upcoming Match Info
+            </h2>
+
+            <div className="divide-y divide-slate-100 text-xs">
+              <div className="py-2.5 flex items-center justify-between">
+                <span className="flex items-center gap-2 text-slate-500">
+                  <Calendar className="w-4 h-4 text-[#b72a32]" />
+                  Date
+                </span>
+                <span className="font-bold text-slate-900">
+                  {dt.toLocaleDateString("en-US", {
+                    weekday: "long",
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </span>
+              </div>
+              <div className="py-2.5 flex items-center justify-between">
+                <span className="flex items-center gap-2 text-slate-500">
+                  <Clock className="w-4 h-4 text-[#b72a32]" />
+                  Kickoff
+                </span>
+                <span className="font-bold text-slate-900">
+                  {dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                </span>
+              </div>
+              <div className="py-2.5 flex items-center justify-between">
+                <span className="flex items-center gap-2 text-slate-500">
+                  <MapPin className="w-4 h-4 text-[#b72a32]" />
+                  Venue
+                </span>
+                <span className="font-bold text-slate-900 text-right">{match.venue}</span>
+              </div>
+            </div>
+
+            <AvailabilityBar
+              match={match}
+              profile={profile}
+              myRow={myAvailability}
+              groups={availabilityGroups}
+              isFutureKickoff={
+                nowMs !== null ? new Date(match.starts_at).getTime() > nowMs : true
+              }
+              saving={availabilitySaving}
+              onSetStatus={handleSetAvailability}
+              onOpenReasonSheet={() => setReasonSheetOpen(true)}
+              onOpenRosterSheet={(_m, teamId) => {
+                setRosterSheetTeamId(teamId);
+                setRosterSheetOpen(true);
+              }}
+            />
+          </section>
+
+          <section className="rounded-2xl bg-white border border-slate-100 p-5 text-center space-y-1.5 shadow-sm">
+            <ShieldAlert className="w-6 h-6 text-[#b72a32] mx-auto" />
+            <p className="text-sm font-extrabold text-slate-900">
+              Stats will appear after full time
+            </p>
+            <p className="text-xs text-slate-500">
+              Timeline events, player ratings, and Fan Player of the Match voting unlock once
+              this match finishes.
+            </p>
+          </section>
         </div>
 
-        {loading ? (
-          <div className="space-y-3">
-            <Skeleton className="h-40 w-full rounded-3xl" />
-            <Skeleton className="h-52 w-full rounded-3xl" />
-          </div>
-        ) : !match ? (
-          <EmptyState
-            icon={<Trophy className="h-6 w-6" />}
-            title="Match not found"
-            description="Could not load details for this fixture."
-          />
-        ) : (
-          <div className="space-y-4">
-            {/* Scoreboard */}
-            <div className="rounded-3xl border border-slate-800 bg-gradient-to-b from-[#131d31] to-[#101726] p-5 text-center">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                {new Date(match.starts_at).toLocaleString()} • {match.venue}
-              </p>
+        <NotPlayingReasonSheet
+          match={match}
+          open={reasonSheetOpen}
+          saving={availabilitySaving}
+          onClose={() => setReasonSheetOpen(false)}
+          onConfirm={(reason) =>
+            void handleSetAvailability(match, "not_playing", reason)
+          }
+        />
 
-              <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                <div className="flex flex-col items-center">
-                  <img
-                    src={match.home_team?.logo_url || "https://picsum.photos/seed/h/100/100"}
-                    alt={match.home_team?.name || "Home"}
-                    className="h-14 w-14 rounded-full border border-slate-700 object-cover"
-                  />
-                  <span className="mt-2 text-xs font-extrabold text-white">
-                    {match.home_team?.name}
-                  </span>
-                </div>
+        <SquadAvailabilitySheet
+          match={match}
+          initialTeamId={rosterSheetTeamId}
+          viewerRole={profile?.role}
+          open={rosterSheetOpen}
+          onClose={() => setRosterSheetOpen(false)}
+          onNudgeSent={(msg) => showToast(msg, "success")}
+          onNudgeError={(msg) => showToast(msg, "error")}
+        />
 
-                <div className="rounded-2xl border border-slate-700 bg-[#070b14] px-4 py-2 font-mono text-2xl font-black text-emerald-400">
-                  {match.status === "completed"
-                    ? `${match.home_score ?? 0} : ${match.away_score ?? 0}`
-                    : "VS"}
-                </div>
-
-                <div className="flex flex-col items-center">
-                  <img
-                    src={match.away_team?.logo_url || "https://picsum.photos/seed/a/100/100"}
-                    alt={match.away_team?.name || "Away"}
-                    className="h-14 w-14 rounded-full border border-slate-700 object-cover"
-                  />
-                  <span className="mt-2 text-xs font-extrabold text-white">
-                    {match.away_team?.name}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Summary */}
-            {match.summary && (
-              <div className="rounded-3xl border border-slate-800 bg-[#101726] p-4">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Match Summary
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-200">
-                  {match.summary}
-                </p>
-              </div>
-            )}
-
-            {/* Top Performer */}
-            {topPerformer && (
-              <div className="flex items-center justify-between rounded-3xl border border-amber-400/30 bg-gradient-to-r from-amber-950/40 to-[#101726] p-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300">
-                    <Award className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                      Top Performer
-                    </p>
-                    <p className="text-sm font-extrabold text-white">
-                      {topPerformer.player_name}
-                    </p>
-                    <p className="text-xs text-slate-400">
-                      {topPerformer.goals}G • {topPerformer.assists}A
-                    </p>
-                  </div>
-                </div>
-                <div className="rounded-2xl bg-amber-400/20 px-3 py-1.5 font-mono text-base font-black text-amber-300">
-                  {Number(topPerformer.rating).toFixed(1)}
-                </div>
-              </div>
-            )}
-
-            {/* Team Stats */}
-            {match.team_stats && Object.keys(match.team_stats).length > 0 && (
-              <div className="rounded-3xl border border-slate-800 bg-[#101726] p-4 space-y-3">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Team Stats
-                </h2>
-                {Object.entries(match.team_stats).map(([key, val]) => {
-                  const total = Math.max(1, (val.home || 0) + (val.away || 0));
-                  const homePct = Math.round(((val.home || 0) / total) * 100);
-                  return (
-                    <div key={key} className="space-y-1">
-                      <div className="flex justify-between text-xs font-bold text-slate-200">
-                        <span>{val.home}</span>
-                        <span className="text-[11px] font-medium text-slate-400">
-                          {STAT_LABELS[key] || key}
-                        </span>
-                        <span>{val.away}</span>
-                      </div>
-                      <div className="flex h-2 overflow-hidden rounded-full bg-slate-800">
-                        <div
-                          style={{ width: `${homePct}%` }}
-                          className="bg-emerald-400"
-                        />
-                        <div className="flex-1 bg-orange-400" />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Player Stats Table */}
-            <div className="rounded-3xl border border-slate-800 bg-[#101726] p-4">
-              <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
-                Player Stats
-              </h2>
-              {playerStats.length === 0 ? (
-                <p className="py-4 text-center text-xs text-slate-500">
-                  Player stats available after full-time.
-                </p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-800 text-[11px] uppercase text-slate-400">
-                      <tr>
-                        <th className="py-2 pr-2">Player</th>
-                        <th className="py-2 px-2 text-center">G</th>
-                        <th className="py-2 px-2 text-center">A</th>
-                        <th className="py-2 pl-2 text-right">Rating</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800/70">
-                      {playerStats.map((ps) => (
-                        <tr key={ps.id}>
-                          <td className="py-2.5 pr-2">
-                            <p className="font-bold text-white">{ps.player_name}</p>
-                            <p className="text-[10px] text-slate-500">
-                              {ps.team?.name}
-                            </p>
-                          </td>
-                          <td className="py-2.5 px-2 text-center font-semibold text-slate-200">
-                            {ps.goals}
-                          </td>
-                          <td className="py-2.5 px-2 text-center font-semibold text-slate-200">
-                            {ps.assists}
-                          </td>
-                          <td className="py-2.5 pl-2 text-right font-mono font-bold text-emerald-400">
-                            {Number(ps.rating).toFixed(1)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Admin Add Result Sheet */}
-      <BottomSheet
-        open={resultOpen}
-        onClose={() => setResultOpen(false)}
-        title="Add Match Result & Player Stat"
-      >
-        {match && (
-          <form onSubmit={handleSaveResult} className="space-y-3.5">
+        <BottomSheet
+          open={resultSheetOpen}
+          onClose={() => setResultSheetOpen(false)}
+          title="Record Full-Time Result"
+        >
+          <form onSubmit={handleSaveMatchResult} className="space-y-3.5 pb-2">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs text-slate-400">
-                  {match.home_team?.name} Score
+                <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1 truncate">
+                  {match.home_team?.name ?? "Home"} Score
                 </label>
                 <input
                   type="number"
                   min={0}
                   required
-                  value={homeScore}
-                  onChange={(e) => setHomeScore(e.target.value)}
-                  className="w-full min-h-[44px] rounded-2xl border border-slate-700 bg-[#070b14] px-3 text-sm text-white"
+                  value={resultHomeScore}
+                  onChange={(e) => setResultHomeScore(e.target.value)}
+                  className="w-full min-h-[44px] rounded-xl bg-slate-50 border border-slate-200 px-3 text-center text-base font-extrabold"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-slate-400">
-                  {match.away_team?.name} Score
+                <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1 truncate">
+                  {match.away_team?.name ?? "Away"} Score
                 </label>
                 <input
                   type="number"
                   min={0}
                   required
-                  value={awayScore}
-                  onChange={(e) => setAwayScore(e.target.value)}
-                  className="w-full min-h-[44px] rounded-2xl border border-slate-700 bg-[#070b14] px-3 text-sm text-white"
+                  value={resultAwayScore}
+                  onChange={(e) => setResultAwayScore(e.target.value)}
+                  className="w-full min-h-[44px] rounded-xl bg-slate-50 border border-slate-200 px-3 text-center text-base font-extrabold"
                 />
               </div>
             </div>
-
             <div>
-              <label className="mb-1 block text-xs text-slate-400">
-                Game Summary
+              <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                Match Summary (optional)
               </label>
               <textarea
                 rows={3}
-                required
-                value={summaryText}
-                onChange={(e) => setSummaryText(e.target.value)}
-                placeholder="Key moments from the match..."
-                className="w-full rounded-2xl border border-slate-700 bg-[#070b14] p-3 text-xs text-white"
+                value={resultSummary}
+                onChange={(e) => setResultSummary(e.target.value)}
+                placeholder="Write full-time recap..."
+                className="w-full rounded-xl bg-slate-50 border border-slate-200 p-3 text-sm"
               />
             </div>
-
-            <div className="rounded-2xl border border-slate-800 bg-[#070b14] p-3 space-y-2.5">
-              <p className="text-xs font-bold text-slate-300">
-                Add Player Stat (optional)
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  placeholder="Player name"
-                  value={newPlayerName}
-                  onChange={(e) => setNewPlayerName(e.target.value)}
-                  className="min-h-[40px] rounded-xl border border-slate-700 bg-[#101726] px-2.5 text-xs text-white"
-                />
-                <select
-                  value={newPlayerTeamId}
-                  onChange={(e) => setNewPlayerTeamId(e.target.value)}
-                  className="min-h-[40px] rounded-xl border border-slate-700 bg-[#101726] px-2 text-xs text-white"
-                >
-                  <option value={match.home_team_id}>{match.home_team?.name}</option>
-                  <option value={match.away_team_id}>{match.away_team?.name}</option>
-                </select>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <input
-                  type="number"
-                  min={0}
-                  placeholder="Goals"
-                  value={newPlayerGoals}
-                  onChange={(e) => setNewPlayerGoals(e.target.value)}
-                  className="min-h-[40px] rounded-xl border border-slate-700 bg-[#101726] px-2.5 text-xs text-white"
-                />
-                <input
-                  type="number"
-                  min={0}
-                  placeholder="Assists"
-                  value={newPlayerAssists}
-                  onChange={(e) => setNewPlayerAssists(e.target.value)}
-                  className="min-h-[40px] rounded-xl border border-slate-700 bg-[#101726] px-2.5 text-xs text-white"
-                />
-                <input
-                  type="number"
-                  step="0.1"
-                  min={1}
-                  max={10}
-                  placeholder="Rating"
-                  value={newPlayerRating}
-                  onChange={(e) => setNewPlayerRating(e.target.value)}
-                  className="min-h-[40px] rounded-xl border border-slate-700 bg-[#101726] px-2.5 text-xs text-white"
-                />
-              </div>
-            </div>
-
-            <label className="flex items-center gap-2.5 text-xs text-slate-300">
-              <input
-                type="checkbox"
-                checked={postAnnouncement}
-                onChange={(e) => setPostAnnouncement(e.target.checked)}
-                className="h-4 w-4 accent-orange-400"
-              />
-              Also post result as Official Wall Announcement
-            </label>
-
             <button
               type="submit"
               disabled={savingResult}
-              className="w-full min-h-[48px] rounded-2xl bg-emerald-500 text-xs font-extrabold text-slate-950 disabled:opacity-50"
+              className="w-full min-h-[48px] rounded-2xl bg-[#b72a32] text-white text-sm font-extrabold disabled:opacity-50"
             >
-              {savingResult ? "Saving..." : "Save Match Result"}
+              {savingResult ? "Saving..." : "Save Result & Notify Match Chat"}
             </button>
           </form>
+        </BottomSheet>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pb-8">
+      <ScoreboardHeader match={match} events={events} />
+
+      {matchRoom && (
+        <div className="bg-white border-b border-slate-100 px-3.5 py-2.5">
+          {renderJoinMatchChat()}
+        </div>
+      )}
+
+      {/* Sticky 5-tab bar positioned cleanly below AppShell's sticky top Header */}
+      <div className="sticky top-[calc(env(safe-area-inset-top,0px)+60px)] z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-2">
+        <div className="grid grid-cols-5">
+          {TABS.map((t) => {
+            const active = activeTab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => handleSelectTab(t.key)}
+                className={`min-h-[44px] text-xs font-extrabold border-b-2 transition ${
+                  active
+                    ? "border-[#b72a32] text-[#b72a32]"
+                    : "border-transparent text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="px-3.5 py-4">
+        {activeTab === "summary" && (
+          <SummaryTab
+            match={match}
+            playerStats={playerStats}
+            candidates={players}
+            isAdmin={allowEditTeamData}
+            onRefresh={() => loadMatchDetail(true)}
+          />
         )}
-      </BottomSheet>
-    </AppShell>
+        {activeTab === "timeline" && (
+          <TimelineTab
+            match={match}
+            events={events}
+            isAdmin={allowEditTeamData}
+            onRefresh={() => loadMatchDetail(true)}
+          />
+        )}
+        {activeTab === "stats" && (
+          <StatsTab
+            match={match}
+            teamStats={teamStats}
+            isAdmin={allowEditTeamData}
+            onRefresh={() => loadMatchDetail(true)}
+          />
+        )}
+        {activeTab === "players" && (
+          <PlayersTab
+            match={match}
+            playerStats={playerStats}
+            lineups={lineups}
+            isAdmin={allowEditTeamData}
+            onRefresh={() => loadMatchDetail(true)}
+          />
+        )}
+        {activeTab === "fans" && (
+          <FansTab
+            match={match}
+            playerStats={playerStats}
+            ratings={ratings}
+            votes={votes}
+            moments={moments}
+            comments={comments}
+            isAdmin={allowModerateComments}
+            onRefresh={() => loadMatchDetail(true)}
+          />
+        )}
+      </div>
+    </div>
   );
 }
 
 export default function MatchDetailPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-dvh bg-[#070b14] p-4 max-w-[430px] mx-auto">
-          <Skeleton className="h-44 w-full rounded-3xl" />
-        </div>
-      }
-    >
-      <MatchDetailContent />
-    </Suspense>
+    <AppShell noPadding>
+      <Suspense fallback={<MatchDetailSkeleton />}>
+        <MatchDetailContent />
+      </Suspense>
+    </AppShell>
   );
 }

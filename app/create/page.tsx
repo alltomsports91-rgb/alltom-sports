@@ -1,16 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Film, Image as ImageIcon, Megaphone, Pin, Upload, X } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useApp } from "@/components/AuthProvider";
 import { useToast } from "@/components/ToastProvider";
 import { createClient } from "@/lib/supabase/client";
-import { isAdminRole } from "@/lib/utils";
+import { canAnnounce } from "@/lib/permissions";
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
-const MAX_VIDEO_BYTES = 20 * 1024 * 1024; // 20 MB
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 const MAX_VIDEO_SECONDS = 30;
 
 function readVideoDuration(file: File): Promise<number> {
@@ -31,13 +32,17 @@ function readVideoDuration(file: File): Promise<number> {
   });
 }
 
-export default function CreatePostPage() {
+function CreatePostContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialKind = searchParams?.get("type") === "reel" ? "reel" : "post";
+  const taggedMatchId = searchParams?.get("matchId") || null;
+
   const { user, profile, refreshProfile } = useApp();
   const { showToast } = useToast();
   const supabase = createClient();
 
-  const [postKind, setPostKind] = useState<"post" | "reel">("post");
+  const [postKind, setPostKind] = useState<"post" | "reel">(initialKind);
   const [caption, setCaption] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -47,7 +52,7 @@ export default function CreatePostPage() {
   const [fileError, setFileError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const isAdmin = isAdminRole(profile?.role);
+  const allowAnnounce = canAnnounce(profile?.role);
 
   const clearMedia = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -153,8 +158,9 @@ export default function CreatePostPage() {
         media_url: mediaUrl,
         media_type: file ? mediaKind : "text",
         is_reel: postKind === "reel",
-        is_announcement: isAdmin ? isAnnouncement : false,
-        is_pinned: isAdmin && isAnnouncement ? isPinned : false,
+        is_announcement: allowAnnounce ? isAnnouncement : false,
+        is_pinned: allowAnnounce && isAnnouncement ? isPinned : false,
+        match_id: taggedMatchId,
       });
 
       if (insertErr) {
@@ -162,7 +168,17 @@ export default function CreatePostPage() {
         return;
       }
 
-      // Award +5 points (max 3 rewarded posts per day)
+      if (allowAnnounce && isAnnouncement) {
+        await fetch("/api/chat/mirror-announcement", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            body: caption.trim() || null,
+            image_url: mediaUrl,
+          }),
+        }).catch(() => null);
+      }
+
       const rewardRes = await fetch("/api/posts/reward", { method: "POST" });
       const rewardJson = await rewardRes.json().catch(() => null);
       if (rewardJson?.awarded) {
@@ -183,16 +199,20 @@ export default function CreatePostPage() {
     <AppShell>
       <div className="space-y-4">
         <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-white">
+          <h1 className="text-xl font-black uppercase tracking-tight text-slate-900">
             Create Post
           </h1>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             Share matchday moments & earn +5 pts (up to 3 rewarded posts/day).
           </p>
+          {taggedMatchId && (
+            <span className="mt-1.5 inline-block rounded-full bg-red-50 border border-red-200 px-3 py-0.5 text-[11px] font-bold text-[#c8102e]">
+              Tagged to match • will appear in Match Fans tab
+            </span>
+          )}
         </div>
 
-        {/* Post vs Reel Toggle */}
-        <div className="grid grid-cols-2 rounded-2xl border border-slate-800 bg-[#101726] p-1">
+        <div className="grid grid-cols-2 rounded-2xl border border-slate-200 bg-white p-1 shadow-xs">
           <button
             type="button"
             onClick={() => {
@@ -201,8 +221,8 @@ export default function CreatePostPage() {
             }}
             className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl text-xs font-bold transition ${
               postKind === "post"
-                ? "bg-emerald-500 text-slate-950"
-                : "text-slate-400 hover:text-white"
+                ? "bg-[#c8102e] text-white"
+                : "text-slate-500 hover:text-slate-900"
             }`}
           >
             <ImageIcon className="h-4 w-4" />
@@ -216,8 +236,8 @@ export default function CreatePostPage() {
             }}
             className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl text-xs font-bold transition ${
               postKind === "reel"
-                ? "bg-emerald-500 text-slate-950"
-                : "text-slate-400 hover:text-white"
+                ? "bg-[#c8102e] text-white"
+                : "text-slate-500 hover:text-slate-900"
             }`}
           >
             <Film className="h-4 w-4" />
@@ -226,10 +246,9 @@ export default function CreatePostPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Media Picker */}
-          <div className="rounded-3xl border border-dashed border-slate-700 bg-[#101726] p-4">
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-4">
             {previewUrl ? (
-              <div className="relative overflow-hidden rounded-2xl bg-black">
+              <div className="relative overflow-hidden rounded-xl bg-black">
                 {mediaKind === "image" ? (
                   <img
                     src={previewUrl}
@@ -255,15 +274,15 @@ export default function CreatePostPage() {
               </div>
             ) : (
               <label className="flex cursor-pointer flex-col items-center justify-center py-6 text-center">
-                <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
+                <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-[#c8102e]">
                   <Upload className="h-6 w-6" />
                 </div>
-                <p className="text-sm font-bold text-white">
+                <p className="text-sm font-bold text-slate-900">
                   {postKind === "reel"
                     ? "Select a video for your Reel"
                     : "Upload image or video (optional)"}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-400">
+                <p className="mt-1 text-[11px] text-slate-500">
                   {postKind === "reel"
                     ? "Video max 30 seconds • 20 MB"
                     : "Images max 5 MB • Videos max 30s / 20 MB"}
@@ -277,17 +296,16 @@ export default function CreatePostPage() {
               </label>
             )}
             {fileError && (
-              <p className="mt-2.5 rounded-xl bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-300">
+              <p className="mt-2.5 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
                 {fileError}
               </p>
             )}
           </div>
 
-          {/* Caption */}
           <div>
             <label
               htmlFor="post-caption"
-              className="mb-1.5 block text-xs font-semibold text-slate-300"
+              className="mb-1.5 block text-xs font-bold text-slate-700"
             >
               Caption
             </label>
@@ -297,22 +315,21 @@ export default function CreatePostPage() {
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               placeholder="What's happening on the pitch?"
-              className="w-full rounded-2xl border border-slate-800 bg-[#101726] p-3.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+              className="w-full rounded-2xl border border-slate-200 bg-white p-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#c8102e] focus:outline-none"
             />
           </div>
 
-          {/* Admin Announcement Controls */}
-          {isAdmin && postKind === "post" && (
-            <div className="space-y-2.5 rounded-2xl border border-orange-500/30 bg-orange-950/20 p-3.5">
+          {allowAnnounce && postKind === "post" && (
+            <div className="space-y-2.5 rounded-2xl border border-red-200 bg-red-50/70 p-3.5">
               <label className="flex min-h-[40px] cursor-pointer items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <Megaphone className="h-4 w-4 text-orange-400" />
+                  <Megaphone className="h-4 w-4 text-[#c8102e]" />
                   <div>
-                    <p className="text-sm font-bold text-white">
+                    <p className="text-sm font-bold text-slate-900">
                       Post as announcement
                     </p>
-                    <p className="text-[11px] text-slate-400">
-                      Highlights with Official badge & notifies all members
+                    <p className="text-[11px] text-slate-600">
+                      Highlights as Official post & notifies all members
                     </p>
                   </div>
                 </div>
@@ -323,15 +340,15 @@ export default function CreatePostPage() {
                     setIsAnnouncement(e.target.checked);
                     if (!e.target.checked) setIsPinned(false);
                   }}
-                  className="h-5 w-5 accent-orange-400"
+                  className="h-5 w-5 accent-[#c8102e]"
                 />
               </label>
 
               {isAnnouncement && (
-                <label className="flex min-h-[36px] cursor-pointer items-center justify-between gap-3 border-t border-orange-500/20 pt-2.5">
+                <label className="flex min-h-[36px] cursor-pointer items-center justify-between gap-3 border-t border-red-200 pt-2.5">
                   <div className="flex items-center gap-2.5">
-                    <Pin className="h-4 w-4 text-emerald-400" />
-                    <span className="text-xs font-semibold text-slate-200">
+                    <Pin className="h-4 w-4 text-[#c8102e]" />
+                    <span className="text-xs font-bold text-slate-800">
                       Pin announcement to top of Wall
                     </span>
                   </div>
@@ -339,7 +356,7 @@ export default function CreatePostPage() {
                     type="checkbox"
                     checked={isPinned}
                     onChange={(e) => setIsPinned(e.target.checked)}
-                    className="h-5 w-5 accent-emerald-400"
+                    className="h-5 w-5 accent-[#c8102e]"
                   />
                 </label>
               )}
@@ -349,7 +366,7 @@ export default function CreatePostPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full min-h-[50px] rounded-2xl bg-emerald-500 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50"
+            className="w-full min-h-[50px] rounded-2xl bg-[#c8102e] text-sm font-extrabold text-white shadow-md transition hover:bg-[#a50d26] disabled:opacity-50"
           >
             {submitting
               ? "Publishing..."
@@ -360,5 +377,19 @@ export default function CreatePostPage() {
         </form>
       </div>
     </AppShell>
+  );
+}
+
+export default function CreatePostPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-dvh bg-[#f5f6f8] p-4 max-w-[430px] mx-auto">
+          <Skeleton className="h-72 w-full rounded-2xl" />
+        </div>
+      }
+    >
+      <CreatePostContent />
+    </Suspense>
   );
 }

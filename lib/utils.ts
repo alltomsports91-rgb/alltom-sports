@@ -1,9 +1,3 @@
-import type { UserRole } from "./types";
-
-export function isAdminRole(role?: UserRole | string | null): boolean {
-  return role === "coach" || role === "org";
-}
-
 export function getPointsLevel(lifetimePoints: number): {
   label: "Bronze" | "Silver" | "Gold";
   colorClass: string;

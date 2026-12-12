@@ -14,9 +14,9 @@ export function PointsBadge({ points, onClick }: PointsBadgeProps) {
       type="button"
       onClick={onClick}
       aria-label={`Open wallet (${points} points)`}
-      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25 active:scale-95"
+      className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-xs font-extrabold text-white transition hover:bg-white/25 active:scale-95"
     >
-      <Zap className="h-3.5 w-3.5 fill-emerald-400 text-emerald-400" />
+      <Zap className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
       <span>{points}</span>
     </button>
   );

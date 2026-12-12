@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isAdminRole, isSupabaseConfigured } from "@/lib/utils";
+import { canAnnounce, canCreateMatch, canEditTeamData } from "@/lib/permissions";
+import { isSupabaseConfigured } from "@/lib/utils";
 
 export async function POST(request: NextRequest) {
   if (!isSupabaseConfigured()) {
@@ -23,8 +24,16 @@ export async function POST(request: NextRequest) {
     .eq("id", user.id)
     .single();
 
-  if (!isAdminRole(prof?.role)) {
-    return NextResponse.json({ ok: false, error: "Admin access required" }, { status: 403 });
+  const allowed =
+    canAnnounce(prof?.role) ||
+    canCreateMatch(prof?.role) ||
+    canEditTeamData(prof?.role);
+
+  if (!allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Forbidden: organizer or coach access required." },
+      { status: 403 }
+    );
   }
 
   const body = await request.json().catch(() => null);

@@ -5,10 +5,8 @@ import Link from "next/link";
 import {
   Flag,
   Heart,
-  Megaphone,
   MessageCircle,
   MoreHorizontal,
-  Pin,
   Share2,
   Trash2,
 } from "lucide-react";
@@ -18,7 +16,8 @@ import { useApp } from "@/components/AuthProvider";
 import { useToast } from "@/components/ToastProvider";
 import { createClient } from "@/lib/supabase/client";
 import type { Post } from "@/lib/types";
-import { formatTimeAgo, isAdminRole } from "@/lib/utils";
+import { canDeleteAnyPost } from "@/lib/permissions";
+import { formatTimeAgo } from "@/lib/utils";
 
 interface PostCardProps {
   post: Post;
@@ -40,7 +39,7 @@ export function PostCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const canDelete = user?.id === post.author_id || isAdminRole(profile?.role);
+  const canDelete = user?.id === post.author_id || canDeleteAnyPost(profile?.role);
 
   const handleShare = async () => {
     const shareUrl = `${window.location.origin}/wall?post=${post.id}`;
@@ -89,31 +88,7 @@ export function PostCard({
   };
 
   return (
-    <article
-      className={`relative rounded-3xl border p-4 shadow-lg transition ${
-        post.is_announcement
-          ? "border-orange-400/40 bg-gradient-to-br from-orange-950/35 via-[#131b2e] to-[#101726]"
-          : "border-slate-800/80 bg-[#101726]"
-      }`}
-    >
-      {/* Official / Pinned Banner */}
-      {(post.is_announcement || post.is_pinned) && (
-        <div className="mb-3 flex items-center gap-2">
-          {post.is_announcement && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-orange-400/40 bg-orange-500/20 px-2.5 py-0.5 text-[11px] font-bold text-orange-300">
-              <Megaphone className="h-3 w-3" />
-              Official
-            </span>
-          )}
-          {post.is_pinned && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-              <Pin className="h-3 w-3" />
-              Pinned
-            </span>
-          )}
-        </div>
-      )}
-
+    <article className="relative rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition">
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <Link
@@ -123,12 +98,17 @@ export function PostCard({
           <Avatar src={post.author?.avatar_url} name={post.author?.name} size="md" />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="truncate text-sm font-bold text-white group-hover:underline">
+              <span className="truncate text-sm font-bold text-slate-900 group-hover:underline">
                 {post.author?.name || "FanZone Member"}
               </span>
-              {post.author?.role && <RoleBadge role={post.author.role} />}
+              {post.author?.role && !post.is_announcement && (
+                <RoleBadge role={post.author.role} />
+              )}
             </div>
-            <p className="text-[11px] text-slate-400">{formatTimeAgo(post.created_at)}</p>
+            <p className="text-[11px] text-slate-500">
+              {formatTimeAgo(post.created_at)}
+              {post.is_announcement ? " • Official post" : ""}
+            </p>
           </div>
         </Link>
 
@@ -138,26 +118,26 @@ export function PostCard({
             disabled={busy}
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Post options"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-800"
           >
             <MoreHorizontal className="h-5 w-5" />
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 top-11 z-20 w-40 rounded-2xl border border-slate-700 bg-[#172136] p-1.5 shadow-xl">
+            <div className="absolute right-0 top-10 z-20 w-40 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
               <button
                 type="button"
                 onClick={handleReport}
-                className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800"
+                className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100"
               >
-                <Flag className="h-3.5 w-3.5 text-orange-400" />
+                <Flag className="h-3.5 w-3.5 text-orange-500" />
                 Report
               </button>
               {canDelete && (
                 <button
                   type="button"
                   onClick={handleDelete}
-                  className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-semibold text-rose-300 hover:bg-rose-500/15"
+                  className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Delete
@@ -168,74 +148,83 @@ export function PostCard({
         </div>
       </div>
 
+      {/* Crimson Kicker for Official / Announcements */}
+      {post.is_announcement && (
+        <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wider text-[#c8102e]">
+          MATCH DAY UPDATE
+        </p>
+      )}
+
       {/* Caption / Body */}
       {post.body && (
-        <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-100 break-words">
+        <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-slate-700 break-words">
           {post.body}
         </p>
       )}
 
       {/* Media */}
       {post.media_url && post.media_type === "image" && (
-        <div className="mt-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
+        <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
           <img
             src={post.media_url}
             alt={post.body || "FanZone post image"}
-            className="max-h-[420px] w-full object-cover"
+            className="max-h-[380px] w-full object-cover"
             loading="lazy"
           />
         </div>
       )}
 
       {post.media_url && post.media_type === "video" && (
-        <div className="mt-3 overflow-hidden rounded-2xl border border-slate-800 bg-black">
+        <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-black">
           <video
             src={post.media_url}
             controls
             playsInline
             preload="metadata"
-            className="max-h-[420px] w-full"
+            className="max-h-[380px] w-full"
           />
         </div>
       )}
 
-      {/* Action Bar */}
-      <div className="mt-3 flex items-center justify-between border-t border-slate-800/80 pt-2">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => onToggleLike(post)}
-            aria-label={post.viewer_has_liked ? "Unlike post" : "Like post"}
-            className={`flex min-h-[44px] items-center gap-1.5 rounded-2xl px-3 text-xs font-bold transition active:scale-95 ${
-              post.viewer_has_liked
-                ? "text-rose-400 bg-rose-500/10"
-                : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
+      {/* Action Bar (Like • Comment • Share) */}
+      <div className="mt-3 grid grid-cols-3 border-t border-slate-100 pt-1.5">
+        <button
+          type="button"
+          onClick={() => onToggleLike(post)}
+          aria-label={post.viewer_has_liked ? "Unlike post" : "Like post"}
+          className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition active:scale-95 ${
+            post.viewer_has_liked
+              ? "text-[#c8102e]"
+              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+          }`}
+        >
+          <Heart
+            className={`h-4 w-4 ${
+              post.viewer_has_liked ? "fill-[#c8102e] text-[#c8102e]" : ""
             }`}
-          >
-            <Heart
-              className={`h-4 w-4 ${
-                post.viewer_has_liked ? "fill-rose-400 text-rose-400" : ""
-              }`}
-            />
-            <span>{post.likes_count ?? 0}</span>
-          </button>
+          />
+          <span>
+            Like{(post.likes_count ?? 0) > 0 ? ` (${post.likes_count})` : ""}
+          </span>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => onOpenComments(post.id)}
-            aria-label="Open comments"
-            className="flex min-h-[44px] items-center gap-1.5 rounded-2xl px-3 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-white"
-          >
-            <MessageCircle className="h-4 w-4" />
-            <span>{post.comments_count ?? 0}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onOpenComments(post.id)}
+          aria-label="Open comments"
+          className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+        >
+          <MessageCircle className="h-4 w-4" />
+          <span>
+            Comment{(post.comments_count ?? 0) > 0 ? ` (${post.comments_count})` : ""}
+          </span>
+        </button>
 
         <button
           type="button"
           onClick={handleShare}
           aria-label="Share post"
-          className="flex min-h-[44px] items-center gap-1.5 rounded-2xl px-3 text-xs font-semibold text-slate-300 transition hover:bg-slate-800/70 hover:text-white"
+          className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
         >
           <Share2 className="h-4 w-4" />
           <span>Share</span>

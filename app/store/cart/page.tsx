@@ -19,13 +19,15 @@ export default function CartPage() {
           <Link
             href="/store"
             aria-label="Back to Store"
-            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-800 bg-[#101726] text-slate-200"
+            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 shadow-xs"
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div>
-            <h1 className="text-xl font-extrabold text-white">Your Cart</h1>
-            <p className="text-xs text-slate-400">
+            <h1 className="text-xl font-black uppercase tracking-tight text-slate-900">
+              Your Cart
+            </h1>
+            <p className="text-xs text-slate-500">
               {items.reduce((s, i) => s + i.quantity, 0)} item(s)
             </p>
           </div>
@@ -39,7 +41,7 @@ export default function CartPage() {
             action={
               <Link
                 href="/store"
-                className="inline-flex min-h-[44px] items-center rounded-2xl bg-emerald-500 px-5 text-xs font-extrabold text-slate-950"
+                className="inline-flex min-h-[44px] items-center rounded-2xl bg-[#c8102e] px-5 text-xs font-extrabold text-white"
               >
                 Shop Merch
               </Link>
@@ -51,19 +53,19 @@ export default function CartPage() {
               {items.map((item) => (
                 <div
                   key={`${item.product_id}-${item.size}`}
-                  className="flex items-center gap-3 rounded-3xl border border-slate-800 bg-[#101726] p-3"
+                  className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs"
                 >
                   <img
-                    src={item.image || "https://picsum.photos/seed/merch/200/200"}
+                    src={item.image || "/images/prod-jersey-home.jpg"}
                     alt={item.name}
-                    className="h-18 w-18 shrink-0 rounded-2xl object-cover bg-slate-900"
+                    className="h-18 w-18 shrink-0 rounded-xl object-cover bg-slate-100"
                   />
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-sm font-bold text-white">
+                    <h2 className="truncate text-sm font-bold text-slate-900">
                       {item.name}
                     </h2>
-                    <p className="text-xs text-slate-400">Size: {item.size}</p>
-                    <p className="mt-1 text-sm font-extrabold text-emerald-400">
+                    <p className="text-xs text-slate-500">Size: {item.size}</p>
+                    <p className="mt-1 text-sm font-black text-[#c8102e]">
                       {formatCurrency(item.price * item.quantity)}
                     </p>
                   </div>
@@ -73,27 +75,27 @@ export default function CartPage() {
                       type="button"
                       aria-label="Remove item"
                       onClick={() => removeItem(item.product_id, item.size)}
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-rose-500/15 hover:text-rose-400"
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
-                    <div className="flex items-center rounded-xl border border-slate-700 bg-[#070b14]">
+                    <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50">
                       <button
                         type="button"
                         aria-label="Decrease"
                         onClick={() => updateQuantity(item.product_id, item.size, -1)}
-                        className="flex h-9 w-9 items-center justify-center text-slate-300"
+                        className="flex h-9 w-9 items-center justify-center text-slate-600"
                       >
                         <Minus className="h-3.5 w-3.5" />
                       </button>
-                      <span className="w-6 text-center text-xs font-bold text-white">
+                      <span className="w-6 text-center text-xs font-bold text-slate-900">
                         {item.quantity}
                       </span>
                       <button
                         type="button"
                         aria-label="Increase"
                         onClick={() => updateQuantity(item.product_id, item.size, 1)}
-                        className="flex h-9 w-9 items-center justify-center text-slate-300"
+                        className="flex h-9 w-9 items-center justify-center text-slate-600"
                       >
                         <Plus className="h-3.5 w-3.5" />
                       </button>
@@ -103,16 +105,16 @@ export default function CartPage() {
               ))}
             </div>
 
-            <div className="rounded-3xl border border-slate-800 bg-[#101726] p-4 space-y-3">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-xs">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-400">Subtotal</span>
-                <span className="text-lg font-black text-white">
+                <span className="text-slate-500">Subtotal</span>
+                <span className="text-lg font-black text-slate-900">
                   {formatCurrency(subtotal)}
                 </span>
               </div>
               <Link
                 href="/store/checkout"
-                className="flex w-full min-h-[48px] items-center justify-center rounded-2xl bg-emerald-500 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400"
+                className="flex w-full min-h-[48px] items-center justify-center rounded-2xl bg-[#c8102e] text-sm font-extrabold text-white shadow hover:bg-[#a50d26]"
               >
                 Proceed to Checkout
               </Link>

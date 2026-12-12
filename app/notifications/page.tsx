@@ -83,8 +83,10 @@ export default function NotificationsPage() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-extrabold text-white">Notifications</h1>
-            <p className="text-xs text-slate-400">
+            <h1 className="text-xl font-black uppercase tracking-tight text-slate-900">
+              Notifications
+            </h1>
+            <p className="text-xs text-slate-500">
               Announcements, matches, follows & points alerts
             </p>
           </div>
@@ -92,7 +94,7 @@ export default function NotificationsPage() {
             <button
               type="button"
               onClick={markAllRead}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border border-slate-800 bg-[#101726] px-3 text-xs font-bold text-emerald-400 hover:bg-slate-800"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#c8102e] hover:bg-slate-50"
             >
               <CheckCheck className="h-4 w-4" />
               Mark read
@@ -115,20 +117,20 @@ export default function NotificationsPage() {
                 key={item.id}
                 type="button"
                 onClick={() => handleTap(item)}
-                className={`flex w-full items-start gap-3 rounded-3xl border p-4 text-left transition ${
+                className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left shadow-xs transition ${
                   item.read
-                    ? "border-slate-800/70 bg-[#101726]/70 text-slate-300"
-                    : "border-emerald-500/40 bg-emerald-950/25 text-white"
+                    ? "border-slate-200 bg-white text-slate-600"
+                    : "border-red-200 bg-red-50/70 text-slate-900"
                 }`}
               >
                 <span
                   className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${
-                    item.read ? "bg-slate-700" : "bg-orange-400"
+                    item.read ? "bg-slate-300" : "bg-[#c8102e]"
                   }`}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium leading-snug">{item.text}</p>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="text-sm font-semibold leading-snug">{item.text}</p>
+                  <p className="mt-1 text-[11px] text-slate-400">
                     {formatTimeAgo(item.created_at)}
                   </p>
                 </div>

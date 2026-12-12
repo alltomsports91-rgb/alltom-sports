@@ -25,7 +25,7 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
     }
   }, [open]);
 
-  // Fallback for browsers without <dialog closedby="any"> (e.g., Safari)
+  // Fallback for browsers without <dialog closedby="any">
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -66,17 +66,17 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
       aria-labelledby={titleId}
       onClose={onClose}
       {...({ closedby: "any" } as Record<string, string>)}
-      className="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto w-full max-w-[430px] rounded-t-3xl bg-[#101726] text-slate-100 shadow-2xl border-t border-x border-slate-700/60 p-0 open:flex open:flex-col max-h-[86dvh]"
+      className="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto w-full max-w-[430px] rounded-t-3xl bg-white text-slate-900 shadow-2xl border-t border-x border-slate-200 p-0 open:flex open:flex-col max-h-[86dvh]"
     >
-      <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4 shrink-0">
-        <h1 id={titleId} className="text-base font-bold tracking-tight text-white">
+      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 shrink-0">
+        <h1 id={titleId} className="text-base font-extrabold tracking-tight text-slate-900">
           {title}
         </h1>
         <button
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-800 hover:text-white"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
         >
           <X className="h-5 w-5" />
         </button>

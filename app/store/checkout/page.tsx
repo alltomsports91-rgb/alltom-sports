@@ -73,7 +73,6 @@ export default function CheckoutPage() {
     );
   }, [appliedCoupon, subtotal]);
 
-  // 100 points = Rs 10 off (10 pts = Rs 1), capped at 20% of subtotal
   const pointsCalculation = useMemo(() => {
     if (!usePoints) return { pointsUsed: 0, discount: 0 };
     const balance = profile?.points_balance ?? 0;
@@ -126,7 +125,6 @@ export default function CheckoutPage() {
     e.preventDefault();
     setPaying(true);
     try {
-      // Short mock gateway animation
       await new Promise((r) => setTimeout(r, 1100));
 
       const res = await fetch("/api/orders", {
@@ -169,35 +167,35 @@ export default function CheckoutPage() {
   if (step === "confirmed" && confirmedOrder) {
     return (
       <AppShell>
-        <div className="rounded-3xl border border-emerald-500/40 bg-gradient-to-b from-emerald-950/50 to-[#101726] p-6 text-center space-y-4">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+        <div className="rounded-2xl border border-emerald-200 bg-white p-6 text-center space-y-4 shadow-xs">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
             <CheckCircle2 className="h-9 w-9" />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-white">Order Confirmed!</h1>
-            <p className="mt-1 text-xs text-slate-300">
+            <h1 className="text-2xl font-black text-slate-900">Order Confirmed!</h1>
+            <p className="mt-1 text-xs text-slate-500">
               Order ID:{" "}
-              <span className="font-mono font-bold text-emerald-300">
+              <span className="font-mono font-bold text-[#c8102e]">
                 #{confirmedOrder.order_id.slice(0, 8).toUpperCase()}
               </span>
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-[#070b14] p-4 text-xs space-y-1.5">
-            <div className="flex justify-between text-slate-400">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs space-y-1.5">
+            <div className="flex justify-between text-slate-500">
               <span>Total Paid (Mock)</span>
-              <span className="font-bold text-white">
+              <span className="font-bold text-slate-900">
                 {formatCurrency(confirmedOrder.total)}
               </span>
             </div>
             {confirmedOrder.discount > 0 && (
-              <div className="flex justify-between text-emerald-400">
+              <div className="flex justify-between text-emerald-700 font-semibold">
                 <span>Total Savings</span>
                 <span>-{formatCurrency(confirmedOrder.discount)}</span>
               </div>
             )}
             {confirmedOrder.points_used > 0 && (
-              <div className="flex justify-between text-orange-300">
+              <div className="flex justify-between text-[#c8102e] font-semibold">
                 <span>Points Redeemed</span>
                 <span>-{confirmedOrder.points_used} pts</span>
               </div>
@@ -207,13 +205,13 @@ export default function CheckoutPage() {
           <div className="grid grid-cols-2 gap-2.5 pt-2">
             <Link
               href="/store/orders"
-              className="flex min-h-[46px] items-center justify-center rounded-2xl border border-slate-700 bg-slate-800 text-xs font-bold text-white"
+              className="flex min-h-[46px] items-center justify-center rounded-2xl border border-slate-200 bg-slate-100 text-xs font-bold text-slate-800"
             >
               View Orders
             </Link>
             <Link
               href="/store"
-              className="flex min-h-[46px] items-center justify-center rounded-2xl bg-emerald-500 text-xs font-extrabold text-slate-950"
+              className="flex min-h-[46px] items-center justify-center rounded-2xl bg-[#c8102e] text-xs font-extrabold text-white"
             >
               Back to Store
             </Link>
@@ -233,7 +231,7 @@ export default function CheckoutPage() {
           action={
             <Link
               href="/store"
-              className="inline-flex min-h-[44px] items-center rounded-2xl bg-emerald-500 px-5 text-xs font-extrabold text-slate-950"
+              className="inline-flex min-h-[44px] items-center rounded-2xl bg-[#c8102e] px-5 text-xs font-extrabold text-white"
             >
               Browse Store
             </Link>
@@ -251,15 +249,15 @@ export default function CheckoutPage() {
             type="button"
             onClick={() => (step === "payment" ? setStep("details") : history.back())}
             aria-label="Go back"
-            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-800 bg-[#101726] text-slate-200"
+            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 shadow-xs"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div>
-            <h1 className="text-xl font-extrabold text-white">
+            <h1 className="text-xl font-black uppercase tracking-tight text-slate-900">
               {step === "details" ? "Checkout" : "Mock Payment"}
             </h1>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500">
               {step === "details"
                 ? "Shipping, coupons & FanZone points"
                 : "Demo gateway — any card details accepted"}
@@ -269,11 +267,10 @@ export default function CheckoutPage() {
 
         {step === "details" ? (
           <form onSubmit={goToPayment} className="space-y-4">
-            {/* Shipping Address */}
-            <div className="rounded-3xl border border-slate-800 bg-[#101726] p-4 space-y-3">
-              <h2 className="text-sm font-bold text-white">Shipping Address</h2>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-xs">
+              <h2 className="text-sm font-bold text-slate-900">Shipping Address</h2>
               <div>
-                <label htmlFor="ship-name" className="mb-1 block text-xs text-slate-400">
+                <label htmlFor="ship-name" className="mb-1 block text-xs font-semibold text-slate-600">
                   Full Name
                 </label>
                 <input
@@ -283,11 +280,11 @@ export default function CheckoutPage() {
                   autoComplete="name"
                   value={name}
                   onChange={(e) => setNameInput(e.target.value)}
-                  className="w-full min-h-[44px] rounded-2xl border border-slate-700 bg-[#070b14] px-3.5 text-sm text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="ship-phone" className="mb-1 block text-xs text-slate-400">
+                <label htmlFor="ship-phone" className="mb-1 block text-xs font-semibold text-slate-600">
                   Phone Number
                 </label>
                 <input
@@ -298,11 +295,11 @@ export default function CheckoutPage() {
                   placeholder="+91 98765 43210"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full min-h-[44px] rounded-2xl border border-slate-700 bg-[#070b14] px-3.5 text-sm text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="ship-addr" className="mb-1 block text-xs text-slate-400">
+                <label htmlFor="ship-addr" className="mb-1 block text-xs font-semibold text-slate-600">
                   Street Address & City
                 </label>
                 <textarea
@@ -313,16 +310,15 @@ export default function CheckoutPage() {
                   placeholder="42 Stadium View Road, Sector 5"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full rounded-2xl border border-slate-700 bg-[#070b14] p-3 text-sm text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
                 />
               </div>
             </div>
 
-            {/* Coupon & Points */}
-            <div className="rounded-3xl border border-slate-800 bg-[#101726] p-4 space-y-3">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-xs">
               <div className="flex items-center gap-2">
-                <Tag className="h-4 w-4 text-orange-400" />
-                <h2 className="text-sm font-bold text-white">Coupons & Points</h2>
+                <Tag className="h-4 w-4 text-[#c8102e]" />
+                <h2 className="text-sm font-bold text-slate-900">Coupons & Points</h2>
               </div>
 
               {myCoupons.length > 0 && (
@@ -334,8 +330,8 @@ export default function CheckoutPage() {
                       onClick={() => handleApplyCoupon(uc.code)}
                       className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-bold ${
                         appliedCoupon?.id === uc.id
-                          ? "border-emerald-400 bg-emerald-500/20 text-emerald-300"
-                          : "border-slate-700 bg-[#070b14] text-slate-300"
+                          ? "border-[#c8102e] bg-red-50 text-[#c8102e]"
+                          : "border-slate-200 bg-slate-50 text-slate-700"
                       }`}
                     >
                       {uc.code} ({uc.coupon?.discount_percent}% off)
@@ -350,25 +346,25 @@ export default function CheckoutPage() {
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value)}
                   placeholder="Enter coupon code (e.g. FZ-XXXXXX)"
-                  className="flex-1 min-h-[44px] rounded-2xl border border-slate-700 bg-[#070b14] px-3.5 font-mono text-xs uppercase text-white placeholder:normal-case placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+                  className="flex-1 min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-xs uppercase text-slate-900 placeholder:normal-case placeholder:text-slate-400 focus:border-[#c8102e] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => handleApplyCoupon()}
-                  className="min-h-[44px] rounded-2xl border border-slate-700 bg-slate-800 px-4 text-xs font-bold text-white"
+                  className="min-h-[44px] rounded-2xl border border-slate-200 bg-slate-100 px-4 text-xs font-bold text-slate-800"
                 >
                   Apply
                 </button>
               </div>
 
-              <label className="flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-950/20 px-3.5 py-2">
+              <label className="flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50/70 px-3.5 py-2">
                 <div className="flex items-center gap-2.5">
-                  <Zap className="h-4 w-4 fill-emerald-400 text-emerald-400" />
+                  <Zap className="h-4 w-4 fill-[#c8102e] text-[#c8102e]" />
                   <div>
-                    <p className="text-xs font-bold text-white">
+                    <p className="text-xs font-bold text-slate-900">
                       Use points ({profile?.points_balance ?? 0} available)
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-600">
                       100 pts = Rs 10 off • capped at 20% of subtotal
                     </p>
                   </div>
@@ -378,38 +374,37 @@ export default function CheckoutPage() {
                   checked={usePoints}
                   disabled={(profile?.points_balance ?? 0) < 10}
                   onChange={(e) => setUsePoints(e.target.checked)}
-                  className="h-5 w-5 accent-emerald-400"
+                  className="h-5 w-5 accent-[#c8102e]"
                 />
               </label>
             </div>
 
-            {/* Order Summary */}
-            <div className="rounded-3xl border border-slate-800 bg-[#101726] p-4 space-y-2 text-xs">
-              <h2 className="text-sm font-bold text-white mb-2">Order Summary</h2>
-              <div className="flex justify-between text-slate-400">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2 text-xs shadow-xs">
+              <h2 className="text-sm font-bold text-slate-900 mb-2">Order Summary</h2>
+              <div className="flex justify-between text-slate-500">
                 <span>Subtotal ({items.reduce((s, i) => s + i.quantity, 0)} items)</span>
-                <span className="text-slate-200">{formatCurrency(subtotal)}</span>
+                <span className="font-semibold text-slate-800">{formatCurrency(subtotal)}</span>
               </div>
               {couponDiscount > 0 && (
-                <div className="flex justify-between text-orange-300">
+                <div className="flex justify-between text-emerald-700 font-semibold">
                   <span>Coupon ({appliedCoupon?.code})</span>
                   <span>-{formatCurrency(couponDiscount)}</span>
                 </div>
               )}
               {pointsCalculation.discount > 0 && (
-                <div className="flex justify-between text-emerald-400">
+                <div className="flex justify-between text-[#c8102e] font-semibold">
                   <span>Points Discount ({pointsCalculation.pointsUsed} pts)</span>
                   <span>-{formatCurrency(pointsCalculation.discount)}</span>
                 </div>
               )}
-              <div className="flex justify-between border-t border-slate-800 pt-2.5 text-base font-black text-white">
+              <div className="flex justify-between border-t border-slate-200 pt-2.5 text-base font-black text-slate-900">
                 <span>Total</span>
-                <span className="text-emerald-400">{formatCurrency(finalTotal)}</span>
+                <span className="text-[#c8102e]">{formatCurrency(finalTotal)}</span>
               </div>
 
               <button
                 type="submit"
-                className="mt-3 w-full min-h-[48px] rounded-2xl bg-emerald-500 text-sm font-extrabold text-slate-950 hover:bg-emerald-400"
+                className="mt-3 w-full min-h-[48px] rounded-2xl bg-[#c8102e] text-sm font-extrabold text-white hover:bg-[#a50d26]"
               >
                 Continue to Payment
               </button>
@@ -418,20 +413,20 @@ export default function CheckoutPage() {
         ) : (
           <form
             onSubmit={handleMockPay}
-            className="rounded-3xl border border-slate-800 bg-[#101726] p-4 space-y-4"
+            className="rounded-2xl border border-slate-200 bg-white p-4 space-y-4 shadow-xs"
           >
-            <div className="flex items-center justify-between rounded-2xl bg-slate-900/90 px-3.5 py-2.5 text-xs">
-              <span className="flex items-center gap-1.5 text-slate-300">
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            <div className="flex items-center justify-between rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs">
+              <span className="flex items-center gap-1.5 text-slate-700 font-semibold">
+                <ShieldCheck className="h-4 w-4 text-emerald-600" />
                 Mock Checkout (No real charge)
               </span>
-              <span className="font-black text-emerald-400">
+              <span className="font-black text-[#c8102e]">
                 {formatCurrency(finalTotal)}
               </span>
             </div>
 
             <div>
-              <label htmlFor="card-num" className="mb-1 block text-xs text-slate-400">
+              <label htmlFor="card-num" className="mb-1 block text-xs font-semibold text-slate-600">
                 Card Number (any input accepted)
               </label>
               <input
@@ -440,13 +435,13 @@ export default function CheckoutPage() {
                 required
                 value={cardNumber}
                 onChange={(e) => setCardNumber(e.target.value)}
-                className="w-full min-h-[44px] rounded-2xl border border-slate-700 bg-[#070b14] px-3.5 font-mono text-sm text-white focus:border-emerald-400 focus:outline-none"
+                className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="card-exp" className="mb-1 block text-xs text-slate-400">
+                <label htmlFor="card-exp" className="mb-1 block text-xs font-semibold text-slate-600">
                   Expiry
                 </label>
                 <input
@@ -455,11 +450,11 @@ export default function CheckoutPage() {
                   required
                   value={cardExpiry}
                   onChange={(e) => setCardExpiry(e.target.value)}
-                  className="w-full min-h-[44px] rounded-2xl border border-slate-700 bg-[#070b14] px-3.5 font-mono text-sm text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="card-cvv" className="mb-1 block text-xs text-slate-400">
+                <label htmlFor="card-cvv" className="mb-1 block text-xs font-semibold text-slate-600">
                   CVV
                 </label>
                 <input
@@ -468,7 +463,7 @@ export default function CheckoutPage() {
                   required
                   value={cardCvv}
                   onChange={(e) => setCardCvv(e.target.value)}
-                  className="w-full min-h-[44px] rounded-2xl border border-slate-700 bg-[#070b14] px-3.5 font-mono text-sm text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
                 />
               </div>
             </div>
@@ -476,7 +471,7 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={paying}
-              className="flex w-full min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-emerald-500 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 disabled:opacity-60"
+              className="flex w-full min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-[#c8102e] text-sm font-extrabold text-white shadow hover:bg-[#a50d26] disabled:opacity-60"
             >
               {paying ? (
                 <>

@@ -1,13 +1,15 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, CameraOff, CheckCircle2, Keyboard, Sparkles, XCircle } from "lucide-react";
+import { Camera, CameraOff, CheckCircle2, Keyboard, ShieldAlert, Sparkles, XCircle } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { useApp } from "@/components/AuthProvider";
 import { useToast } from "@/components/ToastProvider";
+import { canScanQR } from "@/lib/permissions";
 
 export default function ScanQrPage() {
-  const { profile, refreshProfile, setWalletOpen } = useApp();
+  const { profile, loading: authLoading, refreshProfile, setWalletOpen } = useApp();
   const { showToast } = useToast();
 
   const [manualCode, setManualCode] = useState("");
@@ -97,9 +99,7 @@ export default function ScanQrPage() {
           await stopCamera();
           await redeemToken(decodedText);
         },
-        () => {
-          // Per-frame scan failures are normal while aiming
-        }
+        () => {}
       );
     } catch (err) {
       setScanning(false);
@@ -117,45 +117,56 @@ export default function ScanQrPage() {
     await redeemToken(manualCode);
   };
 
+  if (!authLoading && profile && !canScanQR(profile.role)) {
+    return (
+      <AppShell>
+        <EmptyState
+          icon={<ShieldAlert className="h-6 w-6 text-[#c8102e]" />}
+          title="Fans & Players Only"
+          description="Coaches and organizers cannot scan event QR codes for points."
+        />
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell>
       <div className="space-y-5">
         <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-white">
+          <h1 className="text-xl font-black uppercase tracking-tight text-slate-900">
             Scan Event QR
           </h1>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             Check in at stadium gates or events to earn FanZone points.
           </p>
         </div>
 
-        {/* Result Banner */}
         {result && (
           <div
-            className={`rounded-3xl border p-5 text-center transition-all ${
+            className={`rounded-2xl border p-5 text-center transition-all ${
               result.ok
-                ? "border-emerald-400/50 bg-gradient-to-br from-emerald-950/80 to-[#101726] animate-pulse"
-                : "border-rose-500/40 bg-rose-950/30"
+                ? "border-emerald-300 bg-emerald-50"
+                : "border-rose-200 bg-rose-50"
             }`}
           >
             {result.ok ? (
               <div className="space-y-2">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                   <Sparkles className="h-7 w-7" />
                 </div>
-                <p className="text-2xl font-black text-emerald-300">
+                <p className="text-2xl font-black text-emerald-700">
                   +{result.points} points!
                 </p>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-slate-600">
                   Updated Wallet Balance:{" "}
-                  <span className="font-bold text-white">
+                  <span className="font-bold text-slate-900">
                     {result.newBalance ?? profile?.points_balance ?? 0} pts
                   </span>
                 </p>
                 <button
                   type="button"
                   onClick={() => setWalletOpen(true)}
-                  className="mt-2 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-slate-950"
+                  className="mt-2 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white"
                 >
                   <CheckCircle2 className="h-4 w-4" />
                   Open Wallet
@@ -163,23 +174,22 @@ export default function ScanQrPage() {
               </div>
             ) : (
               <div className="space-y-1.5">
-                <XCircle className="mx-auto h-9 w-9 text-rose-400" />
-                <p className="text-sm font-bold text-rose-200">{result.error}</p>
+                <XCircle className="mx-auto h-9 w-9 text-rose-500" />
+                <p className="text-sm font-bold text-rose-700">{result.error}</p>
               </div>
             )}
           </div>
         )}
 
-        {/* Camera Scanner Box */}
-        <div className="overflow-hidden rounded-3xl border border-slate-800 bg-[#101726] p-4">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <div
             id="qr-reader-region"
-            className="mx-auto min-h-[240px] w-full overflow-hidden rounded-2xl bg-[#070b14] flex items-center justify-center"
+            className="mx-auto min-h-[240px] w-full overflow-hidden rounded-xl bg-slate-900 flex items-center justify-center"
           >
             {!scanning && (
               <div className="px-6 py-10 text-center">
-                <Camera className="mx-auto h-10 w-10 text-slate-500" />
-                <p className="mt-2 text-xs text-slate-400">
+                <Camera className="mx-auto h-10 w-10 text-slate-400" />
+                <p className="mt-2 text-xs text-slate-300">
                   Point your camera at a FanZone event QR code
                 </p>
               </div>
@@ -191,7 +201,7 @@ export default function ScanQrPage() {
               <button
                 type="button"
                 onClick={stopCamera}
-                className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-rose-500/40 bg-rose-500/15 text-sm font-bold text-rose-300"
+                className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 text-sm font-bold text-rose-700"
               >
                 <CameraOff className="h-4 w-4" />
                 Stop Camera
@@ -200,7 +210,7 @@ export default function ScanQrPage() {
               <button
                 type="button"
                 onClick={startCamera}
-                className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-emerald-500 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400"
+                className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#c8102e] text-sm font-extrabold text-white shadow hover:bg-[#a50d26]"
               >
                 <Camera className="h-4 w-4" />
                 Start Camera Scanner
@@ -209,14 +219,13 @@ export default function ScanQrPage() {
           </div>
         </div>
 
-        {/* Manual Code Fallback */}
         <form
           onSubmit={handleManualSubmit}
-          className="rounded-3xl border border-slate-800 bg-[#101726] p-4 space-y-3"
+          className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-xs"
         >
           <div className="flex items-center gap-2">
-            <Keyboard className="h-4 w-4 text-emerald-400" />
-            <h2 className="text-sm font-bold text-white">Enter code manually</h2>
+            <Keyboard className="h-4 w-4 text-[#c8102e]" />
+            <h2 className="text-sm font-bold text-slate-900">Enter code manually</h2>
           </div>
           <div className="flex gap-2">
             <input
@@ -225,18 +234,18 @@ export default function ScanQrPage() {
               onChange={(e) => setManualCode(e.target.value)}
               placeholder="e.g. FANZONE50"
               aria-label="QR code token"
-              className="flex-1 min-h-[46px] rounded-2xl border border-slate-700 bg-[#070b14] px-3.5 font-mono text-sm uppercase text-white placeholder:normal-case placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+              className="flex-1 min-h-[46px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-sm uppercase text-slate-900 placeholder:normal-case placeholder:text-slate-400 focus:border-[#c8102e] focus:outline-none"
             />
             <button
               type="submit"
               disabled={submitting || !manualCode.trim()}
-              className="min-h-[46px] rounded-2xl bg-orange-500 px-5 text-xs font-extrabold text-slate-950 hover:bg-orange-400 disabled:opacity-40"
+              className="min-h-[46px] rounded-2xl bg-[#c8102e] px-5 text-xs font-extrabold text-white hover:bg-[#a50d26] disabled:opacity-40"
             >
               {submitting ? "..." : "Claim"}
             </button>
           </div>
           <p className="text-[11px] text-slate-500">
-            Seeded demo code: <code className="text-emerald-300">FANZONE50</code> (+50 pts)
+            Seeded demo code: <code className="font-bold text-[#c8102e]">FANZONE50</code> (+50 pts)
           </p>
         </form>
       </div>
