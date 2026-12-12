@@ -1,0 +1,312 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  Minus,
+  Package,
+  Plus,
+  Search,
+  ShoppingBag,
+  ShoppingCart,
+} from "lucide-react";
+import { AppShell } from "@/components/layout/AppShell";
+import { ProductCard } from "@/components/store/ProductCard";
+import { BottomSheet } from "@/components/ui/BottomSheet";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { useCartStore } from "@/hooks/useCartStore";
+import { useToast } from "@/components/ToastProvider";
+import { createClient } from "@/lib/supabase/client";
+import type { Product } from "@/lib/types";
+import { formatCurrency, isSupabaseConfigured } from "@/lib/utils";
+
+const CATEGORIES = ["All", "Jerseys", "Caps", "Accessories"];
+
+export default function StorePage() {
+  const supabase = createClient();
+  const { showToast } = useToast();
+  const addItem = useCartStore((s) => s.addItem);
+  const cartCount = useCartStore((s) =>
+    s.items.reduce((sum, item) => sum + item.quantity, 0)
+  );
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [category, setCategory] = useState("All");
+  const [search, setSearch] = useState("");
+
+  const [selected, setSelected] = useState<Product | null>(null);
+  const [selectedSize, setSelectedSize] = useState("M");
+  const [qty, setQty] = useState(1);
+
+  const loadProducts = useCallback(async () => {
+    if (!isSupabaseConfigured()) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const { data, error } = await supabase
+        .from("products")
+        .select("*")
+        .order("category")
+        .order("name");
+      if (error) {
+        setErrorMsg(error.message);
+        return;
+      }
+      setProducts((data as Product[]) || []);
+    } finally {
+      setLoading(false);
+    }
+  }, [supabase]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void loadProducts();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [loadProducts]);
+
+  const openDetail = (product: Product) => {
+    setSelected(product);
+    setSelectedSize(product.sizes?.[0] || "One Size");
+    setQty(1);
+  };
+
+  const handleAddToCart = () => {
+    if (!selected) return;
+    if (selected.stock <= 0) {
+      showToast("This item is out of stock.", "error");
+      return;
+    }
+    addItem({
+      product_id: selected.id,
+      name: selected.name,
+      price: selected.price,
+      image: selected.images?.[0] || "",
+      size: selectedSize,
+      quantity: qty,
+    });
+    showToast(`Added ${qty}x ${selected.name} to cart!`, "success");
+    setSelected(null);
+  };
+
+  const filtered = useMemo(() => {
+    return products.filter((p) => {
+      const matchesCat = category === "All" || p.category === category;
+      const matchesSearch =
+        !search.trim() ||
+        p.name.toLowerCase().includes(search.toLowerCase()) ||
+        p.category.toLowerCase().includes(search.toLowerCase());
+      return matchesCat && matchesSearch;
+    });
+  }, [category, products, search]);
+
+  return (
+    <AppShell>
+      <div className="space-y-4">
+        {/* Top Bar */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-extrabold tracking-tight text-white">
+              FanZone Store
+            </h1>
+            <p className="text-xs text-slate-400">
+              Official gear • Redeem points for up to 20% off
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/store/orders"
+              aria-label="Order History"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-800 bg-[#101726] text-slate-300 hover:text-white"
+            >
+              <Package className="h-5 w-5" />
+            </Link>
+            <Link
+              href="/store/cart"
+              aria-label="View Cart"
+              className="relative flex h-11 items-center gap-1.5 rounded-2xl bg-emerald-500 px-3.5 text-xs font-extrabold text-slate-950"
+            >
+              <ShoppingCart className="h-4 w-4" />
+              <span>{cartCount}</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* Search */}
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search jerseys, caps, scarves..."
+            aria-label="Search store products"
+            className="w-full min-h-[44px] rounded-2xl border border-slate-800 bg-[#101726] pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+          />
+        </div>
+
+        {/* Category Chips */}
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategory(cat)}
+              className={`min-h-[38px] shrink-0 rounded-full border px-4 text-xs font-bold transition ${
+                category === cat
+                  ? "border-emerald-400 bg-emerald-500 text-slate-950"
+                  : "border-slate-800 bg-[#101726] text-slate-300 hover:text-white"
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        {/* Product Grid */}
+        {loading ? (
+          <div className="grid grid-cols-2 gap-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-56 w-full rounded-3xl" />
+            ))}
+          </div>
+        ) : errorMsg ? (
+          <EmptyState
+            icon={<ShoppingBag className="h-6 w-6 text-rose-400" />}
+            title="Could not load store"
+            description={errorMsg}
+            action={
+              <button
+                type="button"
+                onClick={loadProducts}
+                className="min-h-[44px] rounded-2xl bg-emerald-500 px-5 text-xs font-bold text-slate-950"
+              >
+                Retry
+              </button>
+            }
+          />
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            icon={<ShoppingBag className="h-6 w-6" />}
+            title="No matching gear"
+            description="Try a different category or search query."
+          />
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            {filtered.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onSelect={openDetail}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Product Detail BottomSheet */}
+      <BottomSheet
+        open={Boolean(selected)}
+        onClose={() => setSelected(null)}
+        title={selected?.name || "Product Details"}
+      >
+        {selected && (
+          <div className="space-y-4">
+            <div className="flex gap-2 overflow-x-auto no-scrollbar">
+              {(selected.images?.length ? selected.images : ["https://picsum.photos/seed/merch/600/600"]).map(
+                (img, idx) => (
+                  <img
+                    key={idx}
+                    src={img}
+                    alt={`${selected.name} ${idx + 1}`}
+                    className="h-56 w-full shrink-0 rounded-2xl object-cover bg-slate-900"
+                  />
+                )
+              )}
+            </div>
+
+            <div className="flex items-center justify-between">
+              <span className="text-xl font-black text-emerald-400">
+                {formatCurrency(selected.price)}
+              </span>
+              <span className="rounded-full bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-300">
+                {selected.stock > 0 ? `${selected.stock} in stock` : "Sold out"}
+              </span>
+            </div>
+
+            {selected.description && (
+              <p className="text-xs leading-relaxed text-slate-300">
+                {selected.description}
+              </p>
+            )}
+
+            {/* Sizes */}
+            {selected.sizes?.length > 0 && (
+              <div>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Size
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {selected.sizes.map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      onClick={() => setSelectedSize(size)}
+                      className={`min-h-[40px] min-w-[48px] rounded-xl border px-3 text-xs font-bold transition ${
+                        selectedSize === size
+                          ? "border-emerald-400 bg-emerald-500 text-slate-950"
+                          : "border-slate-700 bg-slate-800/70 text-slate-200"
+                      }`}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Quantity & Add */}
+            <div className="flex items-center gap-3 pt-2">
+              <div className="flex items-center rounded-2xl border border-slate-700 bg-[#070b14]">
+                <button
+                  type="button"
+                  aria-label="Decrease quantity"
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  className="flex h-11 w-11 items-center justify-center text-slate-300 hover:text-white"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <span className="w-8 text-center text-sm font-bold text-white">
+                  {qty}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Increase quantity"
+                  onClick={() => setQty((q) => Math.min(selected.stock || 10, q + 1))}
+                  className="flex h-11 w-11 items-center justify-center text-slate-300 hover:text-white"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                disabled={selected.stock <= 0}
+                onClick={handleAddToCart}
+                className="flex-1 min-h-[48px] rounded-2xl bg-emerald-500 text-sm font-extrabold text-slate-950 hover:bg-emerald-400 disabled:opacity-40"
+              >
+                Add to cart • {formatCurrency(selected.price * qty)}
+              </button>
+            </div>
+          </div>
+        )}
+      </BottomSheet>
+    </AppShell>
+  );
+}
