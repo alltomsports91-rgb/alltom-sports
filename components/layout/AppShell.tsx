@@ -10,6 +10,7 @@ interface AppShellProps {
   hideHeader?: boolean;
   hideTabBar?: boolean;
   noPadding?: boolean;
+  showSearch?: boolean;
 }
 
 export function AppShell({
@@ -17,11 +18,12 @@ export function AppShell({
   hideHeader = false,
   hideTabBar = false,
   noPadding = false,
+  showSearch = false,
 }: AppShellProps) {
   return (
     <div className="min-h-dvh w-full bg-[#e5e7eb] flex justify-center">
       <div className="relative flex min-h-dvh w-full max-w-[430px] flex-col bg-[#f5f6f8] shadow-xl md:border-x md:border-slate-200">
-        {!hideHeader && <Header />}
+        {!hideHeader && <Header showSearch={showSearch} />}
         <main className={`flex-1 ${noPadding ? "" : "px-3.5 py-4"}`}>
           {children}
         </main>

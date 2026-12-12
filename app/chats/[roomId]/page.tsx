@@ -34,6 +34,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useApp } from "@/components/AuthProvider";
 import { useToast } from "@/components/ToastProvider";
 import { createClient } from "@/lib/supabase/client";
+import { uploadMediaWithFallback } from "@/lib/upload";
 import {
   canModerateRoom,
   canWriteInRoom,
@@ -356,27 +357,16 @@ function ChatRoomContent() {
     const ext = file.name.split(".").pop() || "jpg";
     const path = `${roomId}/${Date.now()}.${ext}`;
 
-    // Try "chat" bucket first; fall back cleanly to "posts" bucket if chat bucket not yet provisioned
-    const { error: chatErr } = await supabase.storage
-      .from("chat")
-      .upload(path, file, { upsert: false });
+    const { url, error: chatErr } = await uploadMediaWithFallback(supabase, {
+      bucket: "chat",
+      path,
+      file,
+      upsert: false,
+    });
+    if (url) return url;
 
-    if (!chatErr) {
-      const { data } = supabase.storage.from("chat").getPublicUrl(path);
-      return data.publicUrl;
-    }
-
-    const fallbackPath = `chat/${path}`;
-    const { error: postErr } = await supabase.storage
-      .from("posts")
-      .upload(fallbackPath, file, { upsert: false });
-
-    if (postErr) {
-      showToast(postErr.message, "error");
-      return null;
-    }
-    const { data } = supabase.storage.from("posts").getPublicUrl(fallbackPath);
-    return data.publicUrl;
+    showToast(chatErr || "Could not upload image.", "error");
+    return null;
   };
 
   const sendMessagePayload = async (

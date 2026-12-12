@@ -1,24 +1,29 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   CreditCard,
+  IndianRupee,
   Loader2,
+  Plus,
   ShieldCheck,
   Tag,
+  Wallet,
   Zap,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { TopUpSheet } from "@/components/wallet/TopUpSheet";
 import { useApp } from "@/components/AuthProvider";
 import { useToast } from "@/components/ToastProvider";
 import { useCartStore } from "@/hooks/useCartStore";
 import { createClient } from "@/lib/supabase/client";
 import type { UserCoupon } from "@/lib/types";
-import { formatCurrency, isSupabaseConfigured } from "@/lib/utils";
+import { formatINR, isSupabaseConfigured } from "@/lib/utils";
 
 export default function CheckoutPage() {
   const { user, profile, refreshProfile } = useApp();
@@ -36,6 +41,13 @@ export default function CheckoutPage() {
   const [appliedCoupon, setAppliedCoupon] = useState<UserCoupon | null>(null);
   const [usePoints, setUsePoints] = useState(false);
 
+  const [walletBalance, setWalletBalance] = useState<number>(
+    Number(profile?.money_balance ?? 0)
+  );
+  const [razorpayConfigured, setRazorpayConfigured] = useState(false);
+  const [mockFallbackAllowed, setMockFallbackAllowed] = useState(false);
+  const [topUpOpen, setTopUpOpen] = useState(false);
+
   const [step, setStep] = useState<"details" | "payment" | "confirmed">("details");
   const [cardNumber, setCardNumber] = useState("4242 4242 4242 4242");
   const [cardExpiry, setCardExpiry] = useState("12/28");
@@ -47,19 +59,37 @@ export default function CheckoutPage() {
     total: number;
     discount: number;
     points_used: number;
+    wallet_amount: number;
+    coupon_code: string | null;
+    payment_method: string;
   } | null>(null);
 
-  useEffect(() => {
+  const loadWalletAndCoupons = useCallback(async () => {
     if (!user || !isSupabaseConfigured()) return;
-    supabase
-      .from("user_coupons")
-      .select("*, coupon:coupons(*)")
-      .eq("user_id", user.id)
-      .eq("used", false)
-      .then(({ data }) => {
-        if (data) setMyCoupons(data as UserCoupon[]);
-      });
+    const [couponsRes, walletRes] = await Promise.all([
+      supabase
+        .from("user_coupons")
+        .select("*, coupon:coupons(*)")
+        .eq("user_id", user.id)
+        .eq("used", false),
+      fetch("/api/wallet", { cache: "no-store" })
+        .then((r) => r.json())
+        .catch(() => null),
+    ]);
+    if (couponsRes.data) setMyCoupons(couponsRes.data as UserCoupon[]);
+    if (walletRes?.ok) {
+      setWalletBalance(Number(walletRes.money_balance ?? 0));
+      setRazorpayConfigured(Boolean(walletRes.razorpay_configured));
+      setMockFallbackAllowed(Boolean(walletRes.mock_fallback_allowed));
+    }
   }, [supabase, user]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void loadWalletAndCoupons();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [loadWalletAndCoupons]);
 
   const subtotal = useMemo(
     () => items.reduce((s, i) => s + i.price * i.quantity, 0),
@@ -92,6 +122,8 @@ export default function CheckoutPage() {
     couponDiscount + pointsCalculation.discount
   );
   const finalTotal = Math.max(0, Number((subtotal - totalDiscount).toFixed(2)));
+  const shortfall = Math.max(0, Number((finalTotal - walletBalance).toFixed(2)));
+  const canPayWithWallet = walletBalance >= finalTotal;
 
   const handleApplyCoupon = (codeToApply?: string) => {
     const clean = (codeToApply ?? couponInput).trim().toUpperCase();
@@ -121,11 +153,12 @@ export default function CheckoutPage() {
     setStep("payment");
   };
 
-  const handleMockPay = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const placeOrder = async (paymentMethod: "wallet" | "mock_fallback") => {
     setPaying(true);
     try {
-      await new Promise((r) => setTimeout(r, 1100));
+      if (paymentMethod === "mock_fallback") {
+        await new Promise((r) => setTimeout(r, 900));
+      }
 
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -139,6 +172,7 @@ export default function CheckoutPage() {
           couponCode: appliedCoupon?.code || null,
           usePoints,
           address: { name, phone, address },
+          paymentMethod,
         }),
       });
       const json = await res.json();
@@ -151,12 +185,15 @@ export default function CheckoutPage() {
       await refreshProfile();
       setConfirmedOrder({
         order_id: json.order_id,
-        total: json.total,
-        discount: json.discount,
-        points_used: json.points_used,
+        total: Number(json.total ?? finalTotal),
+        discount: Number(json.discount ?? totalDiscount),
+        points_used: Number(json.points_used ?? 0),
+        wallet_amount: Number(json.wallet_amount ?? 0),
+        coupon_code: json.coupon_code || appliedCoupon?.code || null,
+        payment_method: json.payment_method || paymentMethod,
       });
       setStep("confirmed");
-      showToast("Order confirmed!", "success");
+      showToast("Order paid & confirmed!", "success");
     } catch {
       showToast("Network error placing order", "error");
     } finally {
@@ -182,22 +219,36 @@ export default function CheckoutPage() {
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs space-y-1.5">
-            <div className="flex justify-between text-slate-500">
-              <span>Total Paid (Mock)</span>
-              <span className="font-bold text-slate-900">
-                {formatCurrency(confirmedOrder.total)}
+            <div className="flex justify-between text-slate-600">
+              <span>
+                {confirmedOrder.payment_method === "mock_fallback"
+                  ? "Total Paid (Mock Fallback)"
+                  : "Paid from Wallet Balance"}
+              </span>
+              <span className="font-bold text-slate-900 tabular-nums">
+                {formatINR(
+                  confirmedOrder.payment_method === "wallet"
+                    ? confirmedOrder.wallet_amount
+                    : confirmedOrder.total
+                )}
               </span>
             </div>
-            {confirmedOrder.discount > 0 && (
+            {confirmedOrder.coupon_code && (
               <div className="flex justify-between text-emerald-700 font-semibold">
-                <span>Total Savings</span>
-                <span>-{formatCurrency(confirmedOrder.discount)}</span>
+                <span>Coupon Applied</span>
+                <span className="font-mono">{confirmedOrder.coupon_code}</span>
               </div>
             )}
             {confirmedOrder.points_used > 0 && (
               <div className="flex justify-between text-[#c8102e] font-semibold">
                 <span>Points Redeemed</span>
-                <span>-{confirmedOrder.points_used} pts</span>
+                <span className="tabular-nums">-{confirmedOrder.points_used} pts</span>
+              </div>
+            )}
+            {confirmedOrder.discount > 0 && (
+              <div className="flex justify-between text-emerald-700 font-semibold">
+                <span>Total Savings</span>
+                <span className="tabular-nums">-{formatINR(confirmedOrder.discount)}</span>
               </div>
             )}
           </div>
@@ -213,7 +264,7 @@ export default function CheckoutPage() {
               href="/store"
               className="flex min-h-[46px] items-center justify-center rounded-2xl bg-[#c8102e] text-xs font-extrabold text-white"
             >
-              Back to Store
+              Tickets &amp; Products
             </Link>
           </div>
         </div>
@@ -233,7 +284,7 @@ export default function CheckoutPage() {
               href="/store"
               className="inline-flex min-h-[44px] items-center rounded-2xl bg-[#c8102e] px-5 text-xs font-extrabold text-white"
             >
-              Browse Store
+              Browse Tickets &amp; Products
             </Link>
           }
         />
@@ -255,14 +306,19 @@ export default function CheckoutPage() {
           </button>
           <div>
             <h1 className="text-xl font-black uppercase tracking-tight text-slate-900">
-              {step === "details" ? "Checkout" : "Mock Payment"}
+              {step === "details" ? "Checkout" : "Pay for Order"}
             </h1>
             <p className="text-xs text-slate-500">
               {step === "details"
                 ? "Shipping, coupons & FanZone points"
-                : "Demo gateway — any card details accepted"}
+                : "Pay directly with your FanZone Wallet"}
             </p>
           </div>
+        </div>
+
+        <div className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-800">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+          <span className="font-bold">Test mode: no real money is charged</span>
         </div>
 
         {step === "details" ? (
@@ -365,7 +421,7 @@ export default function CheckoutPage() {
                       Use points ({profile?.points_balance ?? 0} available)
                     </p>
                     <p className="text-[11px] text-slate-600">
-                      100 pts = Rs 10 off • capped at 20% of subtotal
+                      100 pts = ₹10 off • capped at 20% of subtotal
                     </p>
                   </div>
                 </div>
@@ -383,23 +439,36 @@ export default function CheckoutPage() {
               <h2 className="text-sm font-bold text-slate-900 mb-2">Order Summary</h2>
               <div className="flex justify-between text-slate-500">
                 <span>Subtotal ({items.reduce((s, i) => s + i.quantity, 0)} items)</span>
-                <span className="font-semibold text-slate-800">{formatCurrency(subtotal)}</span>
+                <span className="font-semibold text-slate-800 tabular-nums">
+                  {formatINR(subtotal)}
+                </span>
               </div>
               {couponDiscount > 0 && (
                 <div className="flex justify-between text-emerald-700 font-semibold">
                   <span>Coupon ({appliedCoupon?.code})</span>
-                  <span>-{formatCurrency(couponDiscount)}</span>
+                  <span className="tabular-nums">-{formatINR(couponDiscount)}</span>
                 </div>
               )}
               {pointsCalculation.discount > 0 && (
                 <div className="flex justify-between text-[#c8102e] font-semibold">
                   <span>Points Discount ({pointsCalculation.pointsUsed} pts)</span>
-                  <span>-{formatCurrency(pointsCalculation.discount)}</span>
+                  <span className="tabular-nums">
+                    -{formatINR(pointsCalculation.discount)}
+                  </span>
                 </div>
               )}
               <div className="flex justify-between border-t border-slate-200 pt-2.5 text-base font-black text-slate-900">
                 <span>Total</span>
-                <span className="text-[#c8102e]">{formatCurrency(finalTotal)}</span>
+                <span className="text-[#c8102e] tabular-nums">{formatINR(finalTotal)}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-slate-700">
+                <span className="flex items-center gap-1.5 font-semibold">
+                  <Wallet className="h-3.5 w-3.5 text-[#c8102e]" />
+                  Pay from wallet balance
+                </span>
+                <span className="font-black tabular-nums text-slate-900">
+                  {formatINR(walletBalance)} available
+                </span>
               </div>
 
               <button
@@ -411,80 +480,158 @@ export default function CheckoutPage() {
             </div>
           </form>
         ) : (
-          <form
-            onSubmit={handleMockPay}
-            className="rounded-2xl border border-slate-200 bg-white p-4 space-y-4 shadow-xs"
-          >
-            <div className="flex items-center justify-between rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs">
-              <span className="flex items-center gap-1.5 text-slate-700 font-semibold">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                Mock Checkout (No real charge)
-              </span>
-              <span className="font-black text-[#c8102e]">
-                {formatCurrency(finalTotal)}
-              </span>
-            </div>
-
-            <div>
-              <label htmlFor="card-num" className="mb-1 block text-xs font-semibold text-slate-600">
-                Card Number (any input accepted)
-              </label>
-              <input
-                id="card-num"
-                type="text"
-                required
-                value={cardNumber}
-                onChange={(e) => setCardNumber(e.target.value)}
-                className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="card-exp" className="mb-1 block text-xs font-semibold text-slate-600">
-                  Expiry
-                </label>
-                <input
-                  id="card-exp"
-                  type="text"
-                  required
-                  value={cardExpiry}
-                  onChange={(e) => setCardExpiry(e.target.value)}
-                  className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
-                />
+          <div className="space-y-4">
+            {/* Primary Wallet Payment Card */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-4 shadow-xs">
+              <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-[#c8102e]">
+                    <IndianRupee className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">FanZone Money Wallet</p>
+                    <p className="text-[11px] text-slate-500 tabular-nums">
+                      Available: {formatINR(walletBalance)}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-sm font-black text-[#c8102e] tabular-nums">
+                  {formatINR(finalTotal)}
+                </span>
               </div>
-              <div>
-                <label htmlFor="card-cvv" className="mb-1 block text-xs font-semibold text-slate-600">
-                  CVV
-                </label>
-                <input
-                  id="card-cvv"
-                  type="text"
-                  required
-                  value={cardCvv}
-                  onChange={(e) => setCardCvv(e.target.value)}
-                  className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
-                />
-              </div>
-            </div>
 
-            <button
-              type="submit"
-              disabled={paying}
-              className="flex w-full min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-[#c8102e] text-sm font-extrabold text-white shadow hover:bg-[#a50d26] disabled:opacity-60"
-            >
-              {paying ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Processing Payment...
-                </>
+              {canPayWithWallet ? (
+                <button
+                  type="button"
+                  disabled={paying}
+                  onClick={() => void placeOrder("wallet")}
+                  className="flex w-full min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-[#c8102e] text-sm font-extrabold text-white shadow hover:bg-[#a50d26] disabled:opacity-60"
+                >
+                  {paying ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Confirming Order...
+                    </>
+                  ) : (
+                    <>
+                      <Wallet className="h-4 w-4" />
+                      Pay {formatINR(finalTotal)} with wallet balance
+                    </>
+                  )}
+                </button>
               ) : (
-                `Pay ${formatCurrency(finalTotal)}`
+                <div className="space-y-3">
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                    <p className="font-bold">Insufficient wallet balance</p>
+                    <p className="mt-0.5 tabular-nums">
+                      You need <span className="font-black">{formatINR(shortfall)}</span> more to
+                      complete this order. Your cart &amp; address will stay intact.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTopUpOpen(true)}
+                    className="flex w-full min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-[#c8102e] text-sm font-extrabold text-white shadow hover:bg-[#a50d26]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add {formatINR(Math.max(10, Math.ceil(shortfall)))} and pay
+                  </button>
+                </div>
               )}
-            </button>
-          </form>
+            </div>
+
+            {/* Clearly labelled Mock Fallback ONLY when Razorpay keys are absent */}
+            {!razorpayConfigured && mockFallbackAllowed && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void placeOrder("mock_fallback");
+                }}
+                className="rounded-2xl border border-dashed border-slate-300 bg-white p-4 space-y-3 shadow-xs"
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span className="flex items-center gap-1.5 font-bold text-slate-700">
+                    <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                    Fallback Mock Payment (Razorpay test keys not set)
+                  </span>
+                </div>
+
+                <div>
+                  <label htmlFor="card-num" className="mb-1 block text-xs font-semibold text-slate-600">
+                    Card Number (any input accepted)
+                  </label>
+                  <input
+                    id="card-num"
+                    type="text"
+                    required
+                    value={cardNumber}
+                    onChange={(e) => setCardNumber(e.target.value)}
+                    className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="card-exp" className="mb-1 block text-xs font-semibold text-slate-600">
+                      Expiry
+                    </label>
+                    <input
+                      id="card-exp"
+                      type="text"
+                      required
+                      value={cardExpiry}
+                      onChange={(e) => setCardExpiry(e.target.value)}
+                      className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="card-cvv" className="mb-1 block text-xs font-semibold text-slate-600">
+                      CVV
+                    </label>
+                    <input
+                      id="card-cvv"
+                      type="text"
+                      required
+                      value={cardCvv}
+                      onChange={(e) => setCardCvv(e.target.value)}
+                      className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-sm text-slate-900 focus:border-[#c8102e] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={paying}
+                  className="flex w-full min-h-[46px] items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-slate-900 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-60"
+                >
+                  {paying ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Processing Mock Fallback...
+                    </>
+                  ) : (
+                    `Pay ${formatINR(finalTotal)} (Mock Fallback)`
+                  )}
+                </button>
+              </form>
+            )}
+          </div>
         )}
       </div>
+
+      <TopUpSheet
+        open={topUpOpen}
+        onClose={() => setTopUpOpen(false)}
+        prefillAmount={Math.max(10, Math.ceil(shortfall))}
+        currentBalance={walletBalance}
+        onSuccess={async (newBalance) => {
+          setWalletBalance(newBalance);
+          setTopUpOpen(false);
+          if (newBalance >= finalTotal) {
+            await placeOrder("wallet");
+          }
+        }}
+      />
     </AppShell>
   );
 }

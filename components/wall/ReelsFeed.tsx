@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  Bookmark,
   Film,
   Heart,
   MessageCircle,
@@ -15,18 +16,28 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useApp } from "@/components/AuthProvider";
 import { useToast } from "@/components/ToastProvider";
+import { useSavedPosts } from "@/hooks/useSavedPosts";
 import { createClient } from "@/lib/supabase/client";
 import type { Post } from "@/lib/types";
 import { isSupabaseConfigured } from "@/lib/utils";
 
 interface ReelsFeedProps {
   onOpenComments: (postId: string) => void;
+  savedIds?: Set<string>;
+  onToggleSave?: (post: Post) => void;
   commentCountDeltas?: Record<string, number>;
 }
 
-export function ReelsFeed({ onOpenComments }: ReelsFeedProps) {
+export function ReelsFeed({
+  onOpenComments,
+  savedIds: externalSavedIds,
+  onToggleSave: externalToggleSave,
+}: ReelsFeedProps) {
   const { user } = useApp();
   const { showToast } = useToast();
+  const internalSaved = useSavedPosts();
+  const activeSavedIds = externalSavedIds ?? internalSaved.savedIds;
+  const handleToggleSave = externalToggleSave ?? internalSaved.toggleSave;
   const supabase = createClient();
 
   const [reels, setReels] = useState<Post[]>([]);
@@ -256,6 +267,26 @@ export function ReelsFeed({ onOpenComments }: ReelsFeedProps) {
               </span>
               <span className="text-xs font-bold text-white drop-shadow">
                 {reel.comments_count ?? 0}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleToggleSave(reel)}
+              aria-label={activeSavedIds.has(reel.id) ? "Remove saved reel" : "Save reel"}
+              className="flex flex-col items-center gap-1"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/55 backdrop-blur">
+                <Bookmark
+                  className={`h-6 w-6 ${
+                    activeSavedIds.has(reel.id)
+                      ? "fill-amber-400 text-amber-400"
+                      : "text-white"
+                  }`}
+                />
+              </span>
+              <span className="text-[11px] font-bold text-white drop-shadow">
+                {activeSavedIds.has(reel.id) ? "Saved" : "Save"}
               </span>
             </button>
           </div>

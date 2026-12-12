@@ -6,15 +6,19 @@ import { useRouter } from "next/navigation";
 import {
   Award,
   Ban,
+  Bookmark,
   Camera,
   Edit3,
   Film,
+  Grid3X3,
   LogOut,
+  Megaphone,
   MessageCircle,
   MoreHorizontal,
   Package,
   QrCode,
   ShieldCheck,
+  Ticket,
   UserCheck,
   UserPlus,
   Wallet,
@@ -27,7 +31,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useApp } from "@/components/AuthProvider";
 import { useToast } from "@/components/ToastProvider";
+import { useSavedPosts } from "@/hooks/useSavedPosts";
 import { createClient } from "@/lib/supabase/client";
+import { uploadMediaWithFallback } from "@/lib/upload";
 import type { Post, Profile, Team } from "@/lib/types";
 import { canGenerateQR, canManageStore, normalizeRole } from "@/lib/permissions";
 import {
@@ -40,6 +46,7 @@ export function ProfileView({ profileId }: { profileId?: string }) {
   const router = useRouter();
   const { user, profile: ownProfile, refreshProfile, setWalletOpen } = useApp();
   const { showToast } = useToast();
+  const { savedIds, savedPosts, toggleSave } = useSavedPosts();
   const supabase = createClient();
 
   const targetId = profileId || user?.id;
@@ -47,6 +54,7 @@ export function ProfileView({ profileId }: { profileId?: string }) {
 
   const [viewedProfile, setViewedProfile] = useState<Profile | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [gridTab, setGridTab] = useState<"posts" | "saved">("posts");
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
   const [isFollowing, setIsFollowing] = useState(false);
@@ -84,7 +92,7 @@ export function ProfileView({ profileId }: { profileId?: string }) {
         { count: following },
         { data: teamRows },
       ] = await Promise.all([
-        supabase.from("profiles").select("*, team:teams(*)").eq("id", targetId).single(),
+        supabase.from("profiles").select("*, team:teams!profiles_team_id_fkey(*)").eq("id", targetId).single(),
         supabase
           .from("posts")
           .select("*")
@@ -203,15 +211,17 @@ export function ProfileView({ profileId }: { profileId?: string }) {
         }
         const ext = avatarFile.name.split(".").pop() || "jpg";
         const path = `${user.id}/${Date.now()}.${ext}`;
-        const { error: upErr } = await supabase.storage
-          .from("avatars")
-          .upload(path, avatarFile, { upsert: true });
-        if (upErr) {
-          showToast(upErr.message, "error");
+        const { url, error: upErr } = await uploadMediaWithFallback(supabase, {
+          bucket: "avatars",
+          path,
+          file: avatarFile,
+          upsert: true,
+        });
+        if (upErr || !url) {
+          showToast(upErr || "Avatar upload failed.", "error");
           return;
         }
-        const { data: pub } = supabase.storage.from("avatars").getPublicUrl(path);
-        avatarUrl = pub.publicUrl;
+        avatarUrl = url;
       }
 
       const isPlayerRole = normalizeRole(viewedProfile?.role) === "player";
@@ -519,10 +529,24 @@ export function ProfileView({ profileId }: { profileId?: string }) {
             )}
 
             {isOwn && (
-              <div className="flex gap-2 pt-1">
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Link
+                  href="/ads/mine"
+                  className="flex flex-1 min-w-[100px] min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:text-slate-900"
+                >
+                  <Megaphone className="h-4 w-4 text-[#c8102e]" />
+                  My Ads
+                </Link>
+                <Link
+                  href="/tickets"
+                  className="flex flex-1 min-w-[100px] min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:text-slate-900"
+                >
+                  <Ticket className="h-4 w-4 text-[#c8102e]" />
+                  My Tickets
+                </Link>
                 <Link
                   href="/store/orders"
-                  className="flex flex-1 min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 hover:text-slate-900"
+                  className="flex flex-1 min-w-[100px] min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:text-slate-900"
                 >
                   <Package className="h-4 w-4 text-[#c8102e]" />
                   My Orders
@@ -530,7 +554,7 @@ export function ProfileView({ profileId }: { profileId?: string }) {
                 {canGenerateQR(activeProfile.role) && (
                   <Link
                     href="/admin/qr"
-                    className="flex flex-1 min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border border-purple-200 bg-purple-50 text-xs font-bold text-purple-700"
+                    className="flex flex-1 min-w-[110px] min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border border-purple-200 bg-purple-50 px-3 text-xs font-bold text-purple-700"
                   >
                     <QrCode className="h-4 w-4" />
                     Generate QR
@@ -539,10 +563,10 @@ export function ProfileView({ profileId }: { profileId?: string }) {
                 {canManageStore(activeProfile.role) && (
                   <Link
                     href="/store/manage"
-                    className="flex flex-1 min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border border-purple-200 bg-purple-50 text-xs font-bold text-purple-700"
+                    className="flex flex-1 min-w-[110px] min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border border-purple-200 bg-purple-50 px-3 text-xs font-bold text-purple-700"
                   >
                     <Package className="h-4 w-4" />
-                    Manage Store
+                    Manage Products
                   </Link>
                 )}
               </div>
@@ -550,53 +574,95 @@ export function ProfileView({ profileId }: { profileId?: string }) {
           </div>
 
           <section className="space-y-2.5">
-            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              Posts & Reels ({posts.length})
-            </h2>
-            {posts.length === 0 ? (
-              <EmptyState
-                title="No posts yet"
-                description={
-                  isOwn
-                    ? "Share a matchday post or reel to show it here!"
-                    : "This member hasn't posted yet."
-                }
-              />
+            {isOwn ? (
+              <div className="grid grid-cols-2 rounded-2xl border border-slate-200 bg-white p-1 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setGridTab("posts")}
+                  className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition ${
+                    gridTab === "posts"
+                      ? "bg-[#c8102e] text-white"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Grid3X3 className="h-3.5 w-3.5" />
+                  Posts &amp; Reels ({posts.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGridTab("saved")}
+                  className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition ${
+                    gridTab === "saved"
+                      ? "bg-[#c8102e] text-white"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Bookmark className="h-3.5 w-3.5" />
+                  Saved ({savedPosts.length})
+                </button>
+              </div>
             ) : (
-              <div className="grid grid-cols-3 gap-1.5">
-                {posts.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setSelectedPost(p)}
-                    className="relative aspect-square overflow-hidden rounded-2xl border border-slate-200 bg-white text-left"
-                  >
-                    {p.media_type === "image" && p.media_url ? (
-                      <img
-                        src={p.media_url}
-                        alt={p.body || "Post"}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : p.media_type === "video" && p.media_url ? (
-                      <div className="relative h-full w-full bg-black">
-                        <video
+              <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                Posts &amp; Reels ({posts.length})
+              </h2>
+            )}
+
+            {(() => {
+              const activeItems = isOwn && gridTab === "saved" ? savedPosts : posts;
+              const showingSaved = isOwn && gridTab === "saved";
+
+              if (activeItems.length === 0) {
+                return (
+                  <EmptyState
+                    icon={showingSaved ? <Bookmark className="h-5 w-5" /> : undefined}
+                    title={showingSaved ? "No saved posts or reels" : "No posts yet"}
+                    description={
+                      showingSaved
+                        ? "Tap the bookmark icon on any post or reel to save it here."
+                        : isOwn
+                          ? "Share a matchday post or reel to show it here!"
+                          : "This member hasn't posted yet."
+                    }
+                  />
+                );
+              }
+
+              return (
+                <div className="grid grid-cols-3 gap-1.5">
+                  {activeItems.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setSelectedPost(p)}
+                      className="relative aspect-square overflow-hidden rounded-2xl border border-slate-200 bg-white text-left"
+                    >
+                      {p.media_type === "image" && p.media_url ? (
+                        <img
                           src={p.media_url}
-                          muted
-                          playsInline
-                          preload="metadata"
+                          alt={p.body || "Post"}
                           className="h-full w-full object-cover"
                         />
-                        <Film className="absolute right-1.5 top-1.5 h-4 w-4 text-white drop-shadow" />
-                      </div>
-                    ) : (
-                      <div className="flex h-full items-center justify-center p-2 text-[10px] leading-tight text-slate-700 line-clamp-4">
-                        {p.body}
-                      </div>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
+                      ) : p.media_type === "video" && p.media_url ? (
+                        <div className="relative h-full w-full bg-black">
+                          <video
+                            src={p.media_url}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="h-full w-full object-cover"
+                          />
+                          <Film className="absolute right-1.5 top-1.5 h-4 w-4 text-white drop-shadow" />
+                        </div>
+                      ) : (
+                        <div className="flex h-full items-center justify-center p-2 text-[10px] leading-tight text-slate-700 line-clamp-4">
+                          {p.body}
+                        </div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
           </section>
         </div>
       )}
@@ -626,9 +692,27 @@ export function ProfileView({ profileId }: { profileId?: string }) {
             {selectedPost.body && (
               <p className="text-sm text-slate-800">{selectedPost.body}</p>
             )}
-            <p className="text-xs text-slate-400">
-              {formatTimeAgo(selectedPost.created_at)}
-            </p>
+            <div className="flex items-center justify-between pt-1">
+              <p className="text-xs text-slate-400">
+                {formatTimeAgo(selectedPost.created_at)}
+              </p>
+              <button
+                type="button"
+                onClick={() => void toggleSave(selectedPost)}
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+                  savedIds.has(selectedPost.id)
+                    ? "border-[#c8102e] bg-red-50 text-[#c8102e]"
+                    : "border-slate-200 bg-slate-50 text-slate-700"
+                }`}
+              >
+                <Bookmark
+                  className={`h-3.5 w-3.5 ${
+                    savedIds.has(selectedPost.id) ? "fill-[#c8102e] text-[#c8102e]" : ""
+                  }`}
+                />
+                {savedIds.has(selectedPost.id) ? "Saved" : "Save"}
+              </button>
+            </div>
           </div>
         )}
       </BottomSheet>

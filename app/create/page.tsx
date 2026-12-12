@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useApp } from "@/components/AuthProvider";
 import { useToast } from "@/components/ToastProvider";
 import { createClient } from "@/lib/supabase/client";
+import { uploadMediaWithFallback } from "@/lib/upload";
 import { canAnnounce } from "@/lib/permissions";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -139,17 +140,19 @@ function CreatePostContent() {
       if (file) {
         const ext = file.name.split(".").pop() || (mediaKind === "video" ? "mp4" : "jpg");
         const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-        const { error: uploadErr } = await supabase.storage
-          .from("posts")
-          .upload(path, file, { upsert: false });
+        const { url, error: uploadErr } = await uploadMediaWithFallback(supabase, {
+          bucket: "posts",
+          path,
+          file,
+          upsert: false,
+        });
 
-        if (uploadErr) {
-          showToast(`Upload failed: ${uploadErr.message}`, "error");
+        if (uploadErr || !url) {
+          showToast(`Upload failed: ${uploadErr || "Unknown error"}`, "error");
           return;
         }
 
-        const { data: pub } = supabase.storage.from("posts").getPublicUrl(path);
-        mediaUrl = pub.publicUrl;
+        mediaUrl = url;
       }
 
       const { error: insertErr } = await supabase.from("posts").insert({

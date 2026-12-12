@@ -1,10 +1,53 @@
 export type UserRole = "fan" | "player" | "coach" | "organizer";
 
+export interface Organization {
+  id: string;
+  name: string;
+  logo_url?: string | null;
+  created_at?: string;
+}
+
 export interface Team {
   id: string;
   name: string;
   logo_url: string | null;
   sport: string;
+  organization_id?: string | null;
+  organization_name?: string | null;
+  description?: string | null;
+  created_by?: string | null;
+  updated_at?: string | null;
+  created_at?: string;
+}
+
+export type TeamMemberType = "player" | "coach" | "staff";
+export type TeamDesignation = "captain" | "vice_captain";
+
+export interface TeamListItem extends Team {
+  player_count: number;
+  coach_names: string[];
+  my_member_type?: TeamMemberType | null;
+  my_position?: string | null;
+  my_jersey_number?: number | null;
+  my_designation?: TeamDesignation | null;
+  is_following?: boolean;
+  can_manage?: boolean;
+}
+
+export interface TeamRosterMember {
+  id: string;
+  team_id: string;
+  user_id: string | null;
+  guest_name: string | null;
+  full_name: string;
+  avatar_url: string | null;
+  user_role: UserRole | null;
+  member_type: TeamMemberType;
+  jersey_number: number | null;
+  position: string;
+  designation: TeamDesignation | null;
+  is_guest: boolean;
+  created_at?: string;
 }
 
 export interface Profile {
@@ -18,6 +61,8 @@ export interface Profile {
   shirt_number?: number | null;
   points_balance: number;
   lifetime_points: number;
+  money_balance?: number;
+  earnings_balance?: number;
   created_at: string;
   team?: Team | null;
 }
@@ -37,6 +82,7 @@ export interface Post {
   likes_count?: number;
   comments_count?: number;
   viewer_has_liked?: boolean;
+  viewer_has_saved?: boolean;
 }
 
 export interface Comment {
@@ -291,6 +337,119 @@ export interface PointsLedgerEntry {
   created_at: string;
 }
 
+export interface MoneyLedgerEntry {
+  id: string;
+  user_id: string;
+  delta: number;
+  kind: "topup" | "purchase" | "refund" | "adjustment";
+  reason: string;
+  ref_type: string | null;
+  ref_id: string | null;
+  balance_after: number;
+  created_at: string;
+}
+
+export interface WalletTopup {
+  id: string;
+  user_id: string;
+  amount: number;
+  razorpay_order_id: string;
+  razorpay_payment_id: string | null;
+  status: "created" | "paid" | "failed" | "cancelled";
+  created_at: string;
+  updated_at: string;
+}
+
+export type AdKind = "offer" | "info";
+export type AdStatus =
+  | "draft"
+  | "pending"
+  | "approved"
+  | "paused"
+  | "closed"
+  | "expired"
+  | "rejected";
+export type AdCancellationPolicy = "none" | "24h" | "2h";
+
+export interface AdSlot {
+  id: string;
+  ad_id: string;
+  starts_at: string;
+  ends_at: string;
+  seats_total: number;
+  seats_booked: number;
+  status: "open" | "closed" | "cancelled";
+}
+
+export interface AdItem {
+  id: string;
+  poster_id: string;
+  kind: AdKind;
+  title: string;
+  description: string;
+  category: string;
+  sport: string | null;
+  cover_url: string;
+  images: string[];
+  poster_name: string;
+  contact_phone: string | null;
+  contact_link: string | null;
+  city: string;
+  venue: string;
+  maps_url: string | null;
+  price_per_seat: number;
+  per_person_limit: number;
+  cancellation_policy: AdCancellationPolicy;
+  registration_deadline: string | null;
+  status: AdStatus;
+  rejection_reason: string | null;
+  is_featured: boolean;
+  duration_days: number;
+  starts_at: string | null;
+  ends_at: string | null;
+  report_count: number;
+  created_at: string;
+  updated_at: string;
+  poster?: Pick<Profile, "id" | "name" | "avatar_url" | "role"> | null;
+  slots?: AdSlot[];
+}
+
+export interface AdBooking {
+  id: string;
+  ad_id: string;
+  slot_id: string;
+  user_id: string;
+  seats: number;
+  amount: number;
+  payment_status: "free" | "paid" | "pay_at_venue" | "refunded";
+  status: "confirmed" | "cancelled";
+  idempotency_key: string;
+  created_at: string;
+  cancelled_at: string | null;
+}
+
+export interface AdTicket {
+  id: string;
+  booking_id: string;
+  ad_id: string;
+  slot_id: string;
+  user_id: string;
+  ticket_code: string;
+  status: "valid" | "used" | "cancelled" | "refunded";
+  checked_in_at: string | null;
+  checked_in_by: string | null;
+}
+
+export interface EarningsLedgerEntry {
+  id: string;
+  user_id: string;
+  delta: number;
+  kind: "booking" | "refund";
+  ref_id: string | null;
+  balance_after: number;
+  created_at: string;
+}
+
 export interface NotificationItem {
   id: string;
   user_id: string;
@@ -319,6 +478,9 @@ export interface Order {
   total: number;
   points_used: number;
   coupon_code: string | null;
+  payment_method?: string | null;
+  wallet_amount?: number | null;
+  refunded_at?: string | null;
   address: {
     name: string;
     phone: string;

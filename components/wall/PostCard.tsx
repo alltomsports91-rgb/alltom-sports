@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import {
+  Bookmark,
   Flag,
   Heart,
   MessageCircle,
@@ -21,17 +22,22 @@ import { formatTimeAgo } from "@/lib/utils";
 
 interface PostCardProps {
   post: Post;
+  isSaved?: boolean;
   onToggleLike: (post: Post) => void;
   onOpenComments: (postId: string) => void;
+  onToggleSave?: (post: Post) => void;
   onDeleted: (postId: string) => void;
 }
 
 export function PostCard({
   post,
+  isSaved,
   onToggleLike,
   onOpenComments,
+  onToggleSave,
   onDeleted,
 }: PostCardProps) {
+  const saved = isSaved ?? Boolean(post.viewer_has_saved);
   const { user, profile } = useApp();
   const { showToast } = useToast();
   const supabase = createClient();
@@ -186,49 +192,68 @@ export function PostCard({
         </div>
       )}
 
-      {/* Action Bar (Like • Comment • Share) */}
-      <div className="mt-3 grid grid-cols-3 border-t border-slate-100 pt-1.5">
-        <button
-          type="button"
-          onClick={() => onToggleLike(post)}
-          aria-label={post.viewer_has_liked ? "Unlike post" : "Like post"}
-          className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition active:scale-95 ${
-            post.viewer_has_liked
-              ? "text-[#c8102e]"
-              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-          }`}
-        >
-          <Heart
-            className={`h-4 w-4 ${
-              post.viewer_has_liked ? "fill-[#c8102e] text-[#c8102e]" : ""
+      {/* Action Bar (Like • Comment • Share • Save) */}
+      <div className="mt-3 flex items-center justify-between gap-1 border-t border-slate-100 pt-1.5">
+        <div className="grid flex-1 grid-cols-3">
+          <button
+            type="button"
+            onClick={() => onToggleLike(post)}
+            aria-label={post.viewer_has_liked ? "Unlike post" : "Like post"}
+            className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition active:scale-95 ${
+              post.viewer_has_liked
+                ? "text-[#c8102e]"
+                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
             }`}
-          />
-          <span>
-            Like{(post.likes_count ?? 0) > 0 ? ` (${post.likes_count})` : ""}
-          </span>
-        </button>
+          >
+            <Heart
+              className={`h-4 w-4 ${
+                post.viewer_has_liked ? "fill-[#c8102e] text-[#c8102e]" : ""
+              }`}
+            />
+            <span>
+              Like{(post.likes_count ?? 0) > 0 ? ` (${post.likes_count})` : ""}
+            </span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => onOpenComments(post.id)}
-          aria-label="Open comments"
-          className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
-        >
-          <MessageCircle className="h-4 w-4" />
-          <span>
-            Comment{(post.comments_count ?? 0) > 0 ? ` (${post.comments_count})` : ""}
-          </span>
-        </button>
+          <button
+            type="button"
+            onClick={() => onOpenComments(post.id)}
+            aria-label="Open comments"
+            className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+          >
+            <MessageCircle className="h-4 w-4" />
+            <span>
+              Comment{(post.comments_count ?? 0) > 0 ? ` (${post.comments_count})` : ""}
+            </span>
+          </button>
 
-        <button
-          type="button"
-          onClick={handleShare}
-          aria-label="Share post"
-          className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
-        >
-          <Share2 className="h-4 w-4" />
-          <span>Share</span>
-        </button>
+          <button
+            type="button"
+            onClick={handleShare}
+            aria-label="Share post"
+            className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+          >
+            <Share2 className="h-4 w-4" />
+            <span>Share</span>
+          </button>
+        </div>
+
+        {onToggleSave && (
+          <button
+            type="button"
+            onClick={() => onToggleSave(post)}
+            aria-label={saved ? "Remove from saved" : "Save post"}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition active:scale-95 ${
+              saved
+                ? "text-[#c8102e] bg-red-50/70"
+                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            }`}
+          >
+            <Bookmark
+              className={`h-4 w-4 ${saved ? "fill-[#c8102e] text-[#c8102e]" : ""}`}
+            />
+          </button>
+        )}
       </div>
     </article>
   );

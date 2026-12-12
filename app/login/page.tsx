@@ -102,7 +102,7 @@ export default function LoginPage() {
           showToast(error.message, "error");
           return;
         }
-        showToast("Welcome back to FanZone!", "success");
+        showToast("Welcome back to Allt Om Sports!", "success");
         router.push("/wall");
         router.refresh();
       } else {
@@ -138,7 +138,7 @@ export default function LoginPage() {
           return;
         }
         if (data.session) {
-          showToast("Account created! Welcome to FanZone.", "success");
+          showToast("Account created! Welcome to Allt Om Sports.", "success");
           router.push("/wall");
           router.refresh();
         } else {
@@ -182,16 +182,21 @@ export default function LoginPage() {
       <div className="flex min-h-dvh w-full max-w-[430px] flex-col justify-between bg-[#f5f6f8] shadow-xl">
         <div>
           {/* Top Crimson Hero */}
-          <div className="bg-[#c8102e] px-5 pb-8 pt-10 text-white shadow-md rounded-b-[28px]">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider">
-              <Trophy className="h-3.5 w-3.5" />
+          <div className="bg-[#c8102e] px-5 pb-7 pt-7 text-white shadow-md rounded-b-[28px] text-center">
+            <div className="mx-auto w-full max-w-[260px] rounded-3xl bg-[#f4f4f6] px-5 py-3.5 shadow-lg ring-1 ring-white/70">
+              <img
+                src="/images/allt-om-sports-wide.png"
+                alt="Allt Om Sports"
+                className="mx-auto h-24 w-auto object-contain"
+              />
+            </div>
+            <h1 className="sr-only">Allt Om Sports</h1>
+            <div className="mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
+              <Trophy className="h-3 w-3" />
               Sports Community
             </div>
-            <h1 className="mt-3 text-3xl font-black tracking-tight uppercase">
-              FANZONE
-            </h1>
-            <p className="mt-1 text-sm text-white/90">
-              Matchday feeds, squad availability, live rooms, QR rewards & merch.
+            <p className="mt-2 text-xs leading-relaxed text-white/90">
+              Matchday feeds, squad availability, live rooms, QR tickets &amp; club merch.
             </p>
           </div>
 
@@ -410,7 +415,7 @@ export default function LoginPage() {
                   ? "Please wait..."
                   : mode === "login"
                   ? "Sign In"
-                  : "Join FanZone"}
+                  : "Join Allt Om Sports"}
               </button>
             </form>
 

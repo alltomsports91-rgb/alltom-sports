@@ -41,6 +41,13 @@ const TEAM_IDS = {
   thunder: "11111111-1111-1111-1111-111111111102",
   wolves: "11111111-1111-1111-1111-111111111103",
   solar: "11111111-1111-1111-1111-111111111104",
+  thunder_xi: "11111111-1111-1111-1111-111111111105",
+  smashers: "11111111-1111-1111-1111-111111111106",
+};
+
+const ORG_IDS = {
+  apex: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1",
+  harbor: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2",
 };
 
 const DEMO_USERS = [
@@ -53,8 +60,9 @@ const DEMO_USERS = [
     team_id: TEAM_IDS.strikers,
     position: null,
     shirt_number: null,
-    points_balance: 150,
-    lifetime_points: 150,
+    points_balance: 155,
+    lifetime_points: 155,
+    money_balance: 500,
     bio: "Day-one Apex Strikers supporter. Never miss a home kickoff!",
     avatar_url: null,
   },
@@ -174,6 +182,9 @@ async function ensureUser(u, existingUsersMap, schemaCaps) {
     profilePayload.position = u.position ?? null;
     profilePayload.shirt_number = u.shirt_number ?? null;
   }
+  if (schemaCaps.hasMoneyWallet) {
+    profilePayload.money_balance = u.money_balance ?? 0;
+  }
 
   const { error: profErr } = await supabase.from("profiles").upsert(profilePayload);
   if (profErr) throw profErr;
@@ -194,6 +205,8 @@ async function seedCatalogAndMatches() {
     { id: TEAM_IDS.thunder, name: "Metro Thunder", logo_url: "/images/team-thunder.svg", sport: "Football" },
     { id: TEAM_IDS.wolves, name: "Harbor Wolves", logo_url: "/images/team-wolves.svg", sport: "Football" },
     { id: TEAM_IDS.solar, name: "Solar United", logo_url: "/images/team-solar.svg", sport: "Football" },
+    { id: TEAM_IDS.thunder_xi, name: "Apex Thunder XI", logo_url: "/images/team-thunder.svg", sport: "Cricket" },
+    { id: TEAM_IDS.smashers, name: "Apex Smashers", logo_url: "/images/team-strikers.svg", sport: "Badminton" },
   ]);
   if (teamsErr) throw teamsErr;
 
@@ -359,6 +372,10 @@ async function seedCatalogAndMatches() {
   ]);
 
   await supabase.from("products").upsert([
+    { id: "55555555-5555-5555-5555-555555555511", name: "Apex Strikers vs Solar United — Match Ticket", category: "Match Tickets", price: 299, images: ["/images/post-tifo.jpg"], description: "Official stadium entry pass for next home match at Apex Arena (Kickoff 6:00 PM).", sizes: ["General Stand", "North Ultras", "VIP Box"], stock: 120 },
+    { id: "55555555-5555-5555-5555-555555555512", name: "Metro Thunder vs Harbor Wolves — Match Ticket", category: "Match Tickets", price: 249, images: ["/images/stadium-announce.jpg"], description: "Single-match stadium pass for the derby clash under floodlights.", sizes: ["General Stand", "East Terrace", "VIP Box"], stock: 95 },
+    { id: "55555555-5555-5555-5555-555555555513", name: "Premier Cup 2026 — Tournament Pass", category: "Cup Passes", price: 799, images: ["/images/post-celebration.jpg"], description: "All-access pass for every Premier Cup group & knockout fixture this season.", sizes: ["Standard Pass", "VIP Hospitality"], stock: 40 },
+    { id: "55555555-5555-5555-5555-555555555514", name: "Champions Knockout Cup — Finals Ticket", category: "Cup Passes", price: 449, images: ["/images/post-sunset.jpg"], description: "Reserved seat for the Champions Knockout Cup Finals evening double-header.", sizes: ["General Stand", "Club Tier", "VIP Box"], stock: 60 },
     { id: "55555555-5555-5555-5555-555555555501", name: "Apex Strikers Home Jersey 26", category: "Jerseys", price: 1499, images: ["/images/prod-jersey-home.jpg"], description: "Breathable matchday jersey with moisture-wicking mesh panels and woven crest.", sizes: ["S", "M", "L", "XL"], stock: 35 },
     { id: "55555555-5555-5555-5555-555555555502", name: "Metro Thunder Away Jersey", category: "Jerseys", price: 1399, images: ["/images/prod-jersey-away.jpg"], description: "Electric midnight away kit built for stadium nights and street wear.", sizes: ["S", "M", "L", "XL"], stock: 28 },
     { id: "55555555-5555-5555-5555-555555555503", name: "Harbor Wolves Training Top", category: "Jerseys", price: 1199, images: ["/images/prod-jersey-away.jpg"], description: "Lightweight quarter-zip training jersey worn by the first team.", sizes: ["S", "M", "L", "XL"], stock: 20 },
@@ -373,6 +390,11 @@ async function seedCatalogAndMatches() {
 }
 
 async function main() {
+  console.log("Ensuring Supabase Storage buckets...");
+  for (const b of ["posts", "avatars", "products", "chat", "teams", "ads"]) {
+    await supabase.storage.createBucket(b, { public: true }).catch(() => null);
+  }
+
   console.log("Seeding FanZone catalog & matches...");
   await seedCatalogAndMatches();
 
@@ -382,14 +404,26 @@ async function main() {
     supabase.from("profiles").select("id").eq("role", "organizer").limit(1),
   ]);
   // Probe whether 'organizer' is allowed in profiles_role_check by checking match_availability migration presence too
-  const { error: availTblErr } = await supabase
-    .from("match_availability")
-    .select("player_id")
-    .limit(1);
+  const [
+    { error: availTblErr },
+    { error: moneyColErr },
+    { error: moneyLedgerErr },
+    { error: teamMembersErr },
+    { error: adsErr },
+  ] = await Promise.all([
+    supabase.from("match_availability").select("player_id").limit(1),
+    supabase.from("profiles").select("money_balance").limit(1),
+    supabase.from("money_ledger").select("id").limit(1),
+    supabase.from("team_members").select("id").limit(1),
+    supabase.from("ads").select("id").limit(1),
+  ]);
 
   const schemaCaps = {
     hasPositionCols: !posColErr,
     hasOrganizerRole: !orgRoleErr && !availTblErr,
+    hasMoneyWallet: !moneyColErr && !moneyLedgerErr,
+    hasTeamsTab: !teamMembersErr,
+    hasAdsSystem: !adsErr,
   };
 
   const { data: listData } = await supabase.auth.admin.listUsers({ perPage: 200 });
@@ -555,7 +589,7 @@ async function main() {
 
   // Seed rich Match Stats, Events, Lineups, Fan Engagement & Upcoming Availability
   console.log("Seeding match stats, events, lineups, fan votes & availability...");
-  await seedMatchDetailsAndAvailability(userByEmail, users);
+  await seedMatchDetailsAndAvailability(userByEmail, users, schemaCaps);
 
   console.log("Seed complete!");
   console.log("Demo Fan:       fan@demo.com / demo1234");
@@ -565,7 +599,7 @@ async function main() {
   console.log("Active QR Token: FANZONE50 (50 pts)");
 }
 
-async function seedMatchDetailsAndAvailability(userByEmail, users) {
+async function seedMatchDetailsAndAvailability(userByEmail, users, schemaCaps) {
   const fan = userByEmail.get("fan@demo.com");
   const demoPlayer = userByEmail.get("player@demo.com");
   const coach = userByEmail.get("coach@demo.com");
@@ -1071,10 +1105,10 @@ async function seedMatchDetailsAndAvailability(userByEmail, users) {
     .upsert(availRows, { onConflict: "match_id,player_id" });
   if (avErr) throw avErr;
 
-  await seedRoleBasedChatSystem(userByEmail);
+  await seedRoleBasedChatSystem(userByEmail, schemaCaps);
 }
 
-async function seedRoleBasedChatSystem(userByEmail) {
+async function seedRoleBasedChatSystem(userByEmail, schemaCaps) {
   const { error: chatChk } = await supabase.from("room_reads").select("room_id").limit(1);
   if (chatChk) {
     console.warn(
@@ -1098,6 +1132,8 @@ async function seedRoleBasedChatSystem(userByEmail) {
   const nina = userByEmail.get("nina@demo.com");
   const owen = userByEmail.get("owen@demo.com");
   const devon = userByEmail.get("devon@demo.com");
+  const noah = userByEmail.get("noah@demo.com");
+  const kai = userByEmail.get("kai@demo.com");
 
   const M1 = "22222222-2222-2222-2222-222222222201";
   const M4 = "22222222-2222-2222-2222-222222222204";
@@ -1348,6 +1384,678 @@ async function seedRoleBasedChatSystem(userByEmail) {
       }
     }
   }
+
+  // Seed demo two-balance wallet activity for fan@demo.com (₹500.00 balance)
+  if (schemaCaps.hasMoneyWallet && fan) {
+    const seedTopupId = "88888888-8888-8888-8888-888888888801";
+    const seedOrderId = "88888888-8888-8888-8888-888888888802";
+    const now = Date.now();
+    await supabase.from("wallet_topups").upsert(
+      {
+        id: seedTopupId,
+        user_id: fan.id,
+        amount: 750.0,
+        razorpay_order_id: "order_demo_seed_001",
+        razorpay_payment_id: "pay_demo_seed_001",
+        status: "paid",
+        created_at: new Date(now - 72 * 3600_000).toISOString(),
+        updated_at: new Date(now - 72 * 3600_000).toISOString(),
+      },
+      { onConflict: "id" }
+    );
+
+    await supabase.from("money_ledger").upsert(
+      [
+        {
+          id: "88888888-8888-8888-8888-888888888901",
+          user_id: fan.id,
+          delta: 750.0,
+          kind: "topup",
+          reason: "Wallet top-up (Test Mode)",
+          ref_type: "wallet_topup",
+          ref_id: seedTopupId,
+          balance_after: 750.0,
+          created_at: new Date(now - 72 * 3600_000).toISOString(),
+        },
+        {
+          id: "88888888-8888-8888-8888-888888888902",
+          user_id: fan.id,
+          delta: -499.0,
+          kind: "purchase",
+          reason: "Store Order #88888888 (Sideline Knit Beanie)",
+          ref_type: "order",
+          ref_id: seedOrderId,
+          balance_after: 251.0,
+          created_at: new Date(now - 48 * 3600_000).toISOString(),
+        },
+        {
+          id: "88888888-8888-8888-8888-888888888903",
+          user_id: fan.id,
+          delta: 249.0,
+          kind: "refund",
+          reason: "Refund for Order #88888888",
+          ref_type: "order",
+          ref_id: seedOrderId,
+          balance_after: 500.0,
+          created_at: new Date(now - 24 * 3600_000).toISOString(),
+        },
+      ],
+      { onConflict: "id" }
+    );
+  }
+
+  // Seed multi-sport organizations, teams, rosters (team_members), guest players & fan follows
+  if (schemaCaps.hasTeamsTab && fan && coach) {
+    const playerDemo = userByEmail.get("player@demo.com");
+    const coachThunder = userByEmail.get("coachthunder@demo.com");
+    const now = Date.now();
+    const hoursAgo = (h) => new Date(now - h * 3600_000).toISOString();
+
+    await supabase.from("organizations").upsert(
+      [
+        { id: ORG_IDS.apex, name: "Apex Sports Club" },
+        { id: ORG_IDS.harbor, name: "Harbor Sports Association" },
+      ],
+      { onConflict: "id" }
+    );
+
+    // Update teams with sport, organization_id and staggered updated_at values
+    await supabase.from("teams").upsert(
+      [
+        {
+          id: TEAM_IDS.strikers,
+          name: "Apex Strikers",
+          logo_url: "/images/team-strikers.svg",
+          sport: "football",
+          organization_id: ORG_IDS.apex,
+          description: "Flagship senior football squad competing in the Premier Cup.",
+          created_by: coach.id,
+          updated_at: hoursAgo(2),
+        },
+        {
+          id: TEAM_IDS.thunder_xi,
+          name: "Apex Thunder XI",
+          logo_url: "/images/team-thunder.svg",
+          sport: "cricket",
+          organization_id: ORG_IDS.apex,
+          description: "T20 and 50-over cricket XI representing Apex Sports Club.",
+          created_by: coach.id,
+          updated_at: hoursAgo(26),
+        },
+        {
+          id: TEAM_IDS.smashers,
+          name: "Apex Smashers",
+          logo_url: "/images/team-strikers.svg",
+          sport: "badminton",
+          organization_id: ORG_IDS.apex,
+          description: "Singles and doubles badminton squad training at Apex Arena.",
+          created_by: coach.id,
+          updated_at: hoursAgo(72),
+        },
+        {
+          id: TEAM_IDS.wolves,
+          name: "Harbor Wolves",
+          logo_url: "/images/team-wolves.svg",
+          sport: "football",
+          organization_id: ORG_IDS.harbor,
+          description: "Harbor Sports Association first-division football club.",
+          created_by: organizer?.id || coach.id,
+          updated_at: hoursAgo(120),
+        },
+        {
+          id: TEAM_IDS.thunder,
+          name: "Metro Thunder",
+          logo_url: "/images/team-thunder.svg",
+          sport: "football",
+          organization_id: ORG_IDS.harbor,
+          description: "Fast-paced attacking football team from Metro district.",
+          created_by: coachThunder?.id || coach.id,
+          updated_at: hoursAgo(240),
+        },
+        {
+          id: TEAM_IDS.solar,
+          name: "Solar United",
+          logo_url: "/images/team-solar.svg",
+          sport: "football",
+          organization_id: ORG_IDS.apex,
+          description: "Technical possession football club.",
+          created_by: organizer?.id || coach.id,
+          updated_at: hoursAgo(336),
+        },
+      ],
+      { onConflict: "id" }
+    );
+
+    // Clear and re-seed team_members cleanly so re-running seed stays deterministic
+    await supabase
+      .from("team_members")
+      .delete()
+      .in("team_id", Object.values(TEAM_IDS));
+
+    const rosterRows = [];
+    const addGuest = (teamId, guestName, memberType, position, jerseyNumber, designation = null) => {
+      rosterRows.push({
+        team_id: teamId,
+        user_id: null,
+        guest_name: guestName,
+        member_type: memberType,
+        position,
+        jersey_number: jerseyNumber,
+        designation,
+        added_by: coach.id,
+      });
+    };
+    const addReg = (teamId, u, memberType, position, jerseyNumber, designation = null) => {
+      if (!u) return;
+      rosterRows.push({
+        team_id: teamId,
+        user_id: u.id,
+        guest_name: null,
+        member_type: memberType,
+        position,
+        jersey_number: jerseyNumber,
+        designation,
+        added_by: coach.id,
+      });
+    };
+
+    // 1. Apex Strikers (Football: 16 players + Head coach + Assistant coach)
+    addReg(TEAM_IDS.strikers, coach, "coach", "Head coach", null);
+    addGuest(TEAM_IDS.strikers, "Elena Vance", "staff", "Assistant coach", null);
+    const strikersRegUsers = [
+      { email: "player@demo.com", pos: "Midfielder", num: 8, des: null },
+      { email: "marcus@demo.com", pos: "Forward", num: 9, des: "captain" },
+      { email: "leo@demo.com", pos: "Forward", num: 11, des: "vice_captain" },
+      { email: "luca@demo.com", pos: "GK", num: 1, des: null },
+      { email: "diego@demo.com", pos: "Defender", num: 4, des: null },
+      { email: "samir@demo.com", pos: "Defender", num: 5, des: null },
+      { email: "kai@demo.com", pos: "Midfielder", num: 6, des: null },
+      { email: "theo@demo.com", pos: "Defender", num: 2, des: null },
+      { email: "rafa@demo.com", pos: "Forward", num: 7, des: null },
+      { email: "omar@demo.com", pos: "Midfielder", num: 14, des: null },
+      { email: "mason@demo.com", pos: "Defender", num: 3, des: null },
+    ];
+    for (const s of strikersRegUsers) {
+      addReg(TEAM_IDS.strikers, userByEmail.get(s.email), "player", s.pos, s.num, s.des);
+    }
+    addGuest(TEAM_IDS.strikers, "Nikhil Verma", "player", "Midfielder", 16);
+    addGuest(TEAM_IDS.strikers, "Liam Gallagher", "player", "Defender", 19);
+    addGuest(TEAM_IDS.strikers, "Aarav Mehta", "player", "Forward", 21);
+    addGuest(TEAM_IDS.strikers, "Hugo Silva", "player", "GK", 23);
+    addGuest(TEAM_IDS.strikers, "Ryan Costa", "player", "Defender", 27);
+
+    // 2. Apex Thunder XI (Cricket: 13 players + coach; includes player@demo.com #18 All-rounder)
+    addGuest(TEAM_IDS.thunder_xi, "Vikram Solanki", "coach", "Head coach", null);
+    addReg(TEAM_IDS.thunder_xi, playerDemo, "player", "All-rounder", 18);
+    addGuest(TEAM_IDS.thunder_xi, "Rohan Kulkarni", "player", "Batter", 7, "captain");
+    addGuest(TEAM_IDS.thunder_xi, "Arjun Deshmukh", "player", "All-rounder", 45, "vice_captain");
+    addGuest(TEAM_IDS.thunder_xi, "Kabir Malhotra", "player", "Wicketkeeper", 1);
+    addGuest(TEAM_IDS.thunder_xi, "Siddharth Nair", "player", "Batter", 10);
+    addGuest(TEAM_IDS.thunder_xi, "Ishaan Verma", "player", "Bowler", 93);
+    addGuest(TEAM_IDS.thunder_xi, "Pranav Joshi", "player", "Bowler", 24);
+    addGuest(TEAM_IDS.thunder_xi, "Devansh Patel", "player", "Batter", 33);
+    addGuest(TEAM_IDS.thunder_xi, "Harshvardhan Rao", "player", "Bowler", 11);
+    addGuest(TEAM_IDS.thunder_xi, "Yashwant Gill", "player", "All-rounder", 28);
+    addGuest(TEAM_IDS.thunder_xi, "Nitin Chawla", "player", "Bowler", 55);
+    addGuest(TEAM_IDS.thunder_xi, "Aditya Sen", "player", "Batter", 77);
+    addGuest(TEAM_IDS.thunder_xi, "Manish Tiwari", "player", "Bowler", 99);
+
+    // 3. Apex Smashers (Badminton: 6 players + coach@demo.com)
+    addReg(TEAM_IDS.smashers, coach, "coach", "Coach", null);
+    addGuest(TEAM_IDS.smashers, "Ananya Krishnan", "player", "Singles", 1, "captain");
+    addGuest(TEAM_IDS.smashers, "Meera Nair", "player", "Doubles", 2, "vice_captain");
+    addGuest(TEAM_IDS.smashers, "Karthik Subramanian", "player", "Singles", 3);
+    addGuest(TEAM_IDS.smashers, "Riya Sharma", "player", "Doubles", 4);
+    addGuest(TEAM_IDS.smashers, "Varun Menon", "player", "Doubles", 5);
+    addGuest(TEAM_IDS.smashers, "Diya Bansal", "player", "Singles", 6);
+
+    // 4. Harbor Wolves (Football: 14 players + coach, with 2+ guest players)
+    addGuest(TEAM_IDS.wolves, "Coach Martin Diaz", "coach", "Head coach", null);
+    addReg(TEAM_IDS.wolves, noah, "player", "Forward", 9, "captain");
+    addGuest(TEAM_IDS.wolves, "Carlos Mendes", "player", "Midfielder", 10, "vice_captain");
+    addGuest(TEAM_IDS.wolves, "Rohan Kapoor", "player", "GK", 1);
+    const wolvesPos = ["Defender", "Defender", "Defender", "Midfielder", "Midfielder", "Forward", "Defender", "Midfielder", "Forward", "GK", "Defender"];
+    wolvesPos.forEach((p, idx) => {
+      addGuest(TEAM_IDS.wolves, `Wolf Squad Player ${idx + 2}`, "player", p, idx + 12);
+    });
+
+    // 5. Metro Thunder (Football: 12 players + coach)
+    addReg(TEAM_IDS.thunder, coachThunder || coach, "coach", "Head coach", null);
+    addReg(TEAM_IDS.thunder, devon, "player", "Midfielder", 10, "captain");
+    addReg(TEAM_IDS.thunder, userByEmail.get("jalen@demo.com"), "player", "Forward", 9, "vice_captain");
+    for (let i = 1; i <= 10; i++) {
+      addGuest(
+        TEAM_IDS.thunder,
+        `Thunder Player ${i}`,
+        "player",
+        i === 1 ? "GK" : i <= 5 ? "Defender" : i <= 8 ? "Midfielder" : "Forward",
+        i === 9 || i === 10 ? i + 20 : i
+      );
+    }
+
+    await supabase.from("team_members").insert(rosterRows);
+
+    // Fan follows Apex Strikers & Harbor Wolves
+    await supabase.from("team_follows").upsert(
+      [
+        { user_id: fan.id, team_id: TEAM_IDS.strikers },
+        { user_id: fan.id, team_id: TEAM_IDS.wolves },
+      ],
+      { onConflict: "user_id,team_id" }
+    );
+  }
+
+  if (schemaCaps.hasAdsSystem && fan && coach && organizer) {
+    await seedAdsAndTickets(userByEmail);
+  }
+
+  console.log("\nSeed complete!");
+  console.log("Demo accounts (password: demo1234):");
+  console.log("  Fan:       fan@demo.com");
+  console.log("  Player:    player@demo.com");
+  console.log("  Coach:     coach@demo.com");
+  console.log("  Organizer: organizer@demo.com");
+  if (schemaCaps.hasAdsSystem) {
+    console.log("Test Ticket QR codes (for fan@demo.com):");
+    console.log("  Valid upcoming ticket: FZT-DEMOVALID0001");
+    console.log("  Past used ticket:      FZT-DEMOUSED00002");
+  }
+}
+
+async function seedAdsAndTickets(userByEmail) {
+  console.log("Seeding Ads, Bookable Offers & QR Tickets...");
+  const fan = userByEmail.get("fan@demo.com");
+  const playerDemo = userByEmail.get("player@demo.com");
+  const coach = userByEmail.get("coach@demo.com");
+  const organizer = userByEmail.get("organizer@demo.com");
+  const priya = userByEmail.get("priya@demo.com") || fan;
+  const sam = userByEmail.get("sam@demo.com") || fan;
+  const leo = userByEmail.get("leo@demo.com") || playerDemo || fan;
+  const marcus = userByEmail.get("marcus@demo.com") || playerDemo || fan;
+
+  const AD_IDS = {
+    openGym: "d1000000-0000-4000-8000-000000000001",
+    skillsCamp: "d1000000-0000-4000-8000-000000000002",
+    badmintonClinic: "d1000000-0000-4000-8000-000000000003",
+    cricketNets: "d1000000-0000-4000-8000-000000000004",
+    physioInfo: "d1000000-0000-4000-8000-000000000005",
+    gearSwapInfo: "d1000000-0000-4000-8000-000000000006",
+    pendingTurf: "d1000000-0000-4000-8000-000000000007",
+    pendingGk: "d1000000-0000-4000-8000-000000000008",
+    rejectedJersey: "d1000000-0000-4000-8000-000000000009",
+    expiredFitness: "d1000000-0000-4000-8000-000000000010",
+  };
+
+  const SLOT_IDS = {
+    openGym1: "e1000000-0000-4000-8000-000000000001",
+    openGym2: "e1000000-0000-4000-8000-000000000002",
+    skills1: "e1000000-0000-4000-8000-000000000003",
+    skills2: "e1000000-0000-4000-8000-000000000004",
+    skills3: "e1000000-0000-4000-8000-000000000005",
+    badminton1: "e1000000-0000-4000-8000-000000000006",
+    badminton2: "e1000000-0000-4000-8000-000000000007",
+    cricket1: "e1000000-0000-4000-8000-000000000008",
+    cricket2: "e1000000-0000-4000-8000-000000000009",
+    pendingTurf1: "e1000000-0000-4000-8000-000000000010",
+    pendingGk1: "e1000000-0000-4000-8000-000000000011",
+    expired1: "e1000000-0000-4000-8000-000000000012",
+  };
+
+  const BOOKING_IDS = {
+    validGym: "f1000000-0000-4000-8000-000000000001",
+    usedPast: "f1000000-0000-4000-8000-000000000002",
+  };
+
+  const TICKET_IDS = {
+    validGym: "f2000000-0000-4000-8000-000000000001",
+    usedPast: "f2000000-0000-4000-8000-000000000002",
+  };
+
+  const now = Date.now();
+  const slotIso = (daysOffset, hourStart, hourEnd) => {
+    const start = new Date(now + daysOffset * 86400 * 1000);
+    start.setHours(hourStart, 0, 0, 0);
+    const end = new Date(start);
+    end.setHours(hourEnd, 0, 0, 0);
+    return { start: start.toISOString(), end: end.toISOString() };
+  };
+
+  const ends14 = new Date(now + 14 * 86400 * 1000).toISOString();
+  const ends30 = new Date(now + 30 * 86400 * 1000).toISOString();
+  const pastEnd = new Date(now - 2 * 86400 * 1000).toISOString();
+
+  const adsRows = [
+    {
+      id: AD_IDS.openGym,
+      poster_id: coach.id,
+      kind: "offer",
+      title: "Sunday Open Gym & Conditioning (Free)",
+      description:
+        "Free open access to the Apex Performance Gym every Sunday afternoon. Strength racks, agility ladders, and turf sprints open to community fans & athletes. Show your QR ticket at reception.",
+      category: "Gym & fitness",
+      sport: "football",
+      cover_url: "/images/post-training.jpg",
+      images: ["/images/post-training.jpg", "/images/stadium-announce.jpg"],
+      poster_name: coach.name || "Coach Miller",
+      contact_phone: "+91 98765 11001",
+      contact_link: "https://wa.me/919876511001",
+      city: "Bengaluru",
+      venue: "Apex Performance Center, Indiranagar",
+      maps_url: "https://maps.google.com/?q=Indiranagar+Bengaluru",
+      price_per_seat: 0,
+      per_person_limit: 4,
+      cancellation_policy: "24h",
+      status: "approved",
+      is_featured: false,
+      duration_days: 14,
+      starts_at: new Date(now - 86400 * 1000).toISOString(),
+      ends_at: ends14,
+    },
+    {
+      id: AD_IDS.skillsCamp,
+      poster_id: (playerDemo || coach).id,
+      kind: "offer",
+      title: "Pro Striker Football Skills Camp",
+      description:
+        "Small-group finishing, first-touch under pressure, and 1v1 attacking drills led by first-team forwards. Cleats and water bottle recommended.",
+      category: "Training & coaching",
+      sport: "football",
+      cover_url: "/images/post-celebration.jpg",
+      images: ["/images/post-celebration.jpg", "/images/post-training.jpg"],
+      poster_name: (playerDemo || coach).name || "Liam Vance",
+      contact_phone: "+91 98765 22002",
+      city: "Bengaluru",
+      venue: "Apex Strikers Training Ground, Pitch B",
+      maps_url: "https://maps.google.com/?q=Koramangala+Bengaluru",
+      price_per_seat: 300,
+      per_person_limit: 3,
+      cancellation_policy: "24h",
+      status: "approved",
+      is_featured: false,
+      duration_days: 14,
+      starts_at: new Date(now - 86400 * 1000).toISOString(),
+      ends_at: ends14,
+    },
+    {
+      id: AD_IDS.badmintonClinic,
+      poster_id: priya.id,
+      kind: "offer",
+      title: "Badminton Doubles Footwork Clinic",
+      description:
+        "Fast-paced 90-minute court session covering net kills, rotation in doubles, and smash defense. Feather shuttles provided.",
+      category: "Training & coaching",
+      sport: "badminton",
+      cover_url: "/images/post-sunset.jpg",
+      images: ["/images/post-sunset.jpg"],
+      poster_name: priya.name || "Priya Nair",
+      contact_link: "https://wa.me/919876533003",
+      city: "Bengaluru",
+      venue: "ShuttleZone Indoor Arena, Court 2",
+      price_per_seat: 150,
+      per_person_limit: 2,
+      cancellation_policy: "2h",
+      status: "approved",
+      is_featured: false,
+      duration_days: 14,
+      starts_at: new Date(now - 3600 * 1000).toISOString(),
+      ends_at: ends14,
+    },
+    {
+      id: AD_IDS.cricketNets,
+      poster_id: organizer.id,
+      kind: "offer",
+      title: "Floodlit Cricket Net Practice + Bowling Machine",
+      description:
+        "Book a 90-minute evening net slot with automated bowling machines up to 140 km/h and turf strips. Helmets mandatory.",
+      category: "Venue & facility",
+      sport: "cricket",
+      cover_url: "/images/stadium-announce.jpg",
+      images: ["/images/stadium-announce.jpg", "/images/post-tifo.jpg"],
+      poster_name: "Apex League Organizers",
+      contact_phone: "+91 98765 44004",
+      city: "Bengaluru",
+      venue: "City Oval Cricket Pavilion, Nets 1-3",
+      maps_url: "https://maps.google.com/?q=MG+Road+Bengaluru",
+      price_per_seat: 200,
+      per_person_limit: 4,
+      cancellation_policy: "24h",
+      status: "approved",
+      is_featured: true,
+      duration_days: 30,
+      starts_at: new Date(now - 86400 * 1000).toISOString(),
+      ends_at: ends30,
+    },
+    {
+      id: AD_IDS.physioInfo,
+      poster_id: sam.id,
+      kind: "info",
+      title: "Apex Sports Physio & Recovery Clinic",
+      description:
+        "Walk-in sports injury screening, taping, and ice-bath recovery open Mon-Sat for club fans and registered players. 15% fan discount on first assessment.",
+      category: "Gym & fitness",
+      sport: "football",
+      cover_url: "/images/post-tifo.jpg",
+      images: ["/images/post-tifo.jpg"],
+      poster_name: "Apex Recovery Studio",
+      contact_phone: "+91 98765 55005",
+      contact_link: "https://wa.me/919876555005",
+      city: "Bengaluru",
+      venue: "12th Main Sports Complex, Block C",
+      maps_url: "https://maps.google.com/?q=HSR+Layout+Bengaluru",
+      price_per_seat: 0,
+      per_person_limit: 1,
+      cancellation_policy: "none",
+      status: "approved",
+      is_featured: false,
+      duration_days: 30,
+      starts_at: new Date(now - 86400 * 1000).toISOString(),
+      ends_at: ends30,
+    },
+    {
+      id: AD_IDS.gearSwapInfo,
+      poster_id: leo.id,
+      kind: "info",
+      title: "Saturday Community Gear & Cleats Swap",
+      description:
+        "Bring gently used boots, shin guards, rackets, or jerseys to trade with academy youth players before kickoff.",
+      category: "Equipment & gear",
+      sport: "football",
+      cover_url: "/images/prod-jersey-home.jpg",
+      images: ["/images/prod-jersey-home.jpg"],
+      poster_name: leo.name || "Leo",
+      contact_link: "https://wa.me/919876566006",
+      city: "Bengaluru",
+      venue: "South Gate Fan Plaza",
+      price_per_seat: 0,
+      per_person_limit: 1,
+      cancellation_policy: "none",
+      status: "approved",
+      is_featured: false,
+      duration_days: 14,
+      starts_at: new Date(now - 86400 * 1000).toISOString(),
+      ends_at: ends14,
+    },
+    {
+      id: AD_IDS.pendingTurf,
+      poster_id: fan.id,
+      kind: "offer",
+      title: "Morning 5v5 Turf Pickup Match",
+      description: "Friendly 5v5 under morning breeze, bibs and match ball included.",
+      category: "Tournament & event",
+      sport: "football",
+      cover_url: "/images/post-celebration.jpg",
+      images: ["/images/post-celebration.jpg"],
+      poster_name: fan.name || "Demo Fan",
+      city: "Bengaluru",
+      venue: "Skyline Rooftop Turf",
+      price_per_seat: 100,
+      per_person_limit: 4,
+      cancellation_policy: "2h",
+      status: "pending",
+      is_featured: false,
+      duration_days: 7,
+    },
+    {
+      id: AD_IDS.pendingGk,
+      poster_id: marcus.id,
+      kind: "offer",
+      title: "Goalkeeper Shot-Stopping Masterclass",
+      description: "Diving technique, positioning on corners, and distribution drills.",
+      category: "Training & coaching",
+      sport: "football",
+      cover_url: "/images/post-training.jpg",
+      images: ["/images/post-training.jpg"],
+      poster_name: marcus.name || "Marcus Silva",
+      city: "Bengaluru",
+      venue: "Apex Training Pitch A",
+      price_per_seat: 250,
+      per_person_limit: 2,
+      cancellation_policy: "24h",
+      status: "pending",
+      is_featured: false,
+      duration_days: 14,
+    },
+    {
+      id: AD_IDS.rejectedJersey,
+      poster_id: priya.id,
+      kind: "info",
+      title: "Bulk Unofficial Matchwear Sale",
+      description: "Selling bulk replica shirts outside stadium.",
+      category: "Equipment & gear",
+      sport: "football",
+      cover_url: "/images/prod-jersey-home.jpg",
+      images: ["/images/prod-jersey-home.jpg"],
+      poster_name: priya.name || "Priya Nair",
+      city: "Bengaluru",
+      venue: "Gate 4",
+      price_per_seat: 0,
+      per_person_limit: 1,
+      cancellation_policy: "none",
+      status: "rejected",
+      rejection_reason: "Commercial third-party reselling is not permitted without club verification.",
+      is_featured: false,
+      duration_days: 7,
+    },
+    {
+      id: AD_IDS.expiredFitness,
+      poster_id: coach.id,
+      kind: "offer",
+      title: "Pre-Season Yo-Yo Fitness Test",
+      description: "Completed pre-season fitness testing block for academy & fans.",
+      category: "Gym & fitness",
+      sport: "football",
+      cover_url: "/images/post-training.jpg",
+      images: ["/images/post-training.jpg"],
+      poster_name: coach.name || "Coach Miller",
+      city: "Bengaluru",
+      venue: "Apex Track",
+      price_per_seat: 0,
+      per_person_limit: 2,
+      cancellation_policy: "none",
+      status: "expired",
+      is_featured: false,
+      duration_days: 7,
+      starts_at: new Date(now - 9 * 86400 * 1000).toISOString(),
+      ends_at: pastEnd,
+    },
+  ];
+
+  await supabase.from("ads").upsert(adsRows, { onConflict: "id" });
+
+  const sGym1 = slotIso(2, 13, 17);
+  const sGym2 = slotIso(9, 13, 17);
+  const sCamp1 = slotIso(1, 17, 19);
+  const sCamp2 = slotIso(3, 17, 19);
+  const sCamp3 = slotIso(5, 17, 19);
+  const sBad1 = slotIso(2, 9, 11);
+  const sBad2 = slotIso(4, 18, 20);
+  const sCric1 = slotIso(1, 19, 21);
+  const sCric2 = slotIso(3, 19, 21);
+  const sPend1 = slotIso(4, 7, 9);
+  const sPend2 = slotIso(6, 16, 18);
+  const sExp = slotIso(-3, 8, 10);
+
+  const slotRows = [
+    { id: SLOT_IDS.openGym1, ad_id: AD_IDS.openGym, starts_at: sGym1.start, ends_at: sGym1.end, seats_total: 20, seats_booked: 1, status: "open" },
+    { id: SLOT_IDS.openGym2, ad_id: AD_IDS.openGym, starts_at: sGym2.start, ends_at: sGym2.end, seats_total: 20, seats_booked: 0, status: "open" },
+    { id: SLOT_IDS.skills1, ad_id: AD_IDS.skillsCamp, starts_at: sCamp1.start, ends_at: sCamp1.end, seats_total: 15, seats_booked: 0, status: "open" },
+    { id: SLOT_IDS.skills2, ad_id: AD_IDS.skillsCamp, starts_at: sCamp2.start, ends_at: sCamp2.end, seats_total: 15, seats_booked: 0, status: "open" },
+    { id: SLOT_IDS.skills3, ad_id: AD_IDS.skillsCamp, starts_at: sCamp3.start, ends_at: sCamp3.end, seats_total: 15, seats_booked: 0, status: "open" },
+    { id: SLOT_IDS.badminton1, ad_id: AD_IDS.badmintonClinic, starts_at: sBad1.start, ends_at: sBad1.end, seats_total: 12, seats_booked: 0, status: "open" },
+    { id: SLOT_IDS.badminton2, ad_id: AD_IDS.badmintonClinic, starts_at: sBad2.start, ends_at: sBad2.end, seats_total: 12, seats_booked: 0, status: "open" },
+    { id: SLOT_IDS.cricket1, ad_id: AD_IDS.cricketNets, starts_at: sCric1.start, ends_at: sCric1.end, seats_total: 10, seats_booked: 0, status: "open" },
+    { id: SLOT_IDS.cricket2, ad_id: AD_IDS.cricketNets, starts_at: sCric2.start, ends_at: sCric2.end, seats_total: 10, seats_booked: 0, status: "open" },
+    { id: SLOT_IDS.pendingTurf1, ad_id: AD_IDS.pendingTurf, starts_at: sPend1.start, ends_at: sPend1.end, seats_total: 10, seats_booked: 0, status: "open" },
+    { id: SLOT_IDS.pendingGk1, ad_id: AD_IDS.pendingGk, starts_at: sPend2.start, ends_at: sPend2.end, seats_total: 8, seats_booked: 0, status: "open" },
+    { id: SLOT_IDS.expired1, ad_id: AD_IDS.expiredFitness, starts_at: sExp.start, ends_at: sExp.end, seats_total: 15, seats_booked: 1, status: "open" },
+  ];
+
+  await supabase.from("ad_slots").upsert(slotRows, { onConflict: "id" });
+
+  // Bookings & QR tickets for fan@demo.com
+  await supabase.from("ad_bookings").upsert(
+    [
+      {
+        id: BOOKING_IDS.validGym,
+        ad_id: AD_IDS.openGym,
+        slot_id: SLOT_IDS.openGym1,
+        user_id: fan.id,
+        seats: 1,
+        amount: 0,
+        payment_status: "free",
+        status: "confirmed",
+        idempotency_key: "seed-valid-gym-fan",
+      },
+      {
+        id: BOOKING_IDS.usedPast,
+        ad_id: AD_IDS.expiredFitness,
+        slot_id: SLOT_IDS.expired1,
+        user_id: fan.id,
+        seats: 1,
+        amount: 0,
+        payment_status: "free",
+        status: "confirmed",
+        idempotency_key: "seed-used-past-fan",
+      },
+    ],
+    { onConflict: "id" }
+  );
+
+  await supabase.from("ad_tickets").upsert(
+    [
+      {
+        id: TICKET_IDS.validGym,
+        booking_id: BOOKING_IDS.validGym,
+        ad_id: AD_IDS.openGym,
+        slot_id: SLOT_IDS.openGym1,
+        user_id: fan.id,
+        ticket_code: "FZT-DEMOVALID0001",
+        status: "valid",
+      },
+      {
+        id: TICKET_IDS.usedPast,
+        booking_id: BOOKING_IDS.usedPast,
+        ad_id: AD_IDS.expiredFitness,
+        slot_id: SLOT_IDS.expired1,
+        user_id: fan.id,
+        ticket_code: "FZT-DEMOUSED00002",
+        status: "used",
+        checked_in_at: new Date(now - 3 * 86400 * 1000).toISOString(),
+        checked_in_by: coach.id,
+      },
+    ],
+    { onConflict: "id" }
+  );
+
+  await supabase.from("ad_events").upsert(
+    [
+      { ad_id: AD_IDS.openGym, user_id: fan.id, kind: "impression", session_id: "seed-s1" },
+      { ad_id: AD_IDS.openGym, user_id: fan.id, kind: "click", session_id: "seed-s1" },
+      { ad_id: AD_IDS.skillsCamp, user_id: fan.id, kind: "impression", session_id: "seed-s1" },
+      { ad_id: AD_IDS.cricketNets, user_id: priya.id, kind: "impression", session_id: "seed-s2" },
+    ],
+    { onConflict: "ad_id,user_id,kind,session_id" }
+  );
 }
 
 main().catch((err) => {

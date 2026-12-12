@@ -34,7 +34,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const [{ data: prof }, { count }] = await Promise.all([
         supabase
           .from("profiles")
-          .select("*, team:teams(*)")
+          .select("*, team:teams!profiles_team_id_fkey(*)")
           .eq("id", uid)
           .single(),
         supabase

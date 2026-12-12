@@ -15,14 +15,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FanZone Sports — Community & Rewards",
+  title: "Allt Om Sports — Community & Rewards",
   description:
-    "Connect with your club, share reels, chat in team rooms, scan event QRs, and earn merch rewards.",
+    "Connect with your club, share reels, chat in team rooms, scan event QRs, and earn rewards.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "FanZone Sports",
+    title: "Allt Om Sports",
   },
 };
 
@@ -41,6 +41,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>

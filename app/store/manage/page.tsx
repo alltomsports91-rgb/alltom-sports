@@ -14,7 +14,7 @@ import { canManageStore } from "@/lib/permissions";
 import type { Product } from "@/lib/types";
 import { formatCurrency, isSupabaseConfigured } from "@/lib/utils";
 
-const CATEGORIES = ["Jerseys", "Caps", "Accessories"];
+const CATEGORIES = ["Match Tickets", "Cup Passes", "Jerseys", "Caps", "Accessories"];
 
 export default function ManageStorePage() {
   const { profile, loading: authLoading } = useApp();
@@ -163,14 +163,14 @@ export default function ManageStorePage() {
           <div className="flex items-center gap-2.5 min-w-0">
             <Link
               href="/store"
-              aria-label="Back to Store"
+              aria-label="Back to Tickets & Products"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700"
             >
               <ArrowLeft className="h-5 w-5" />
             </Link>
             <div className="min-w-0">
               <h1 className="text-lg font-black uppercase tracking-tight text-slate-900 truncate">
-                Manage Store
+                Manage Products
               </h1>
               <p className="text-xs text-slate-500 truncate">
                 Organizer catalog &amp; club orders

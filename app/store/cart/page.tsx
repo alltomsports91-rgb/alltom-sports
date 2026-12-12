@@ -18,7 +18,7 @@ export default function CartPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/store"
-            aria-label="Back to Store"
+            aria-label="Back to Tickets & Products"
             className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 shadow-xs"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -37,13 +37,13 @@ export default function CartPage() {
           <EmptyState
             icon={<ShoppingCart className="h-6 w-6" />}
             title="Your cart is empty"
-            description="Browse jerseys, caps, and accessories in the FanZone Store."
+            description="Browse match tickets, cup passes, jerseys, and gear in Tickets & Products."
             action={
               <Link
                 href="/store"
                 className="inline-flex min-h-[44px] items-center rounded-2xl bg-[#c8102e] px-5 text-xs font-extrabold text-white"
               >
-                Shop Merch
+                Browse Tickets &amp; Products
               </Link>
             }
           />

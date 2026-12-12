@@ -87,3 +87,51 @@ export function canManageStore(role?: UserRole | string | null): boolean {
 export function canCreateTeamRoom(role?: UserRole | string | null): boolean {
   return normalizeRole(role) === "coach";
 }
+
+/** Coaches and Organizers can create teams and add/assign players to teams. */
+export function canCreateTeam(role?: UserRole | string | null): boolean {
+  const r = normalizeRole(role);
+  return r === "coach" || r === "organizer";
+}
+
+export function canManageTeam(
+  role?: UserRole | string | null,
+  isTeamCoach = false
+): boolean {
+  const r = normalizeRole(role);
+  if (r === "organizer") return true;
+  if (r === "coach") return Boolean(isTeamCoach);
+  return false;
+}
+
+export function canDeleteTeam(role?: UserRole | string | null): boolean {
+  return normalizeRole(role) === "organizer";
+}
+
+export function canManageTeams(role?: UserRole | string | null): boolean {
+  return canCreateTeam(role);
+}
+
+/** Only Organizer can moderate/approve/reject/feature ads. */
+export function canModerateAds(role?: UserRole | string | null): boolean {
+  return normalizeRole(role) === "organizer";
+}
+
+/** Ad poster or Organizer can manage/edit/view registrants for an ad. */
+export function canManageAd(
+  role?: UserRole | string | null,
+  viewerId?: string | null,
+  posterId?: string | null
+): boolean {
+  if (normalizeRole(role) === "organizer") return true;
+  return Boolean(viewerId && posterId && viewerId === posterId);
+}
+
+/** Poster or Organizer can scan & check in tickets for an ad. */
+export function canCheckInTicket(
+  role?: UserRole | string | null,
+  viewerId?: string | null,
+  posterId?: string | null
+): boolean {
+  return canManageAd(role, viewerId, posterId);
+}

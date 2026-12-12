@@ -37,11 +37,18 @@ export function formatTimeAgo(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-export function formatCurrency(amount: number): string {
-  return `Rs ${Number(amount).toLocaleString("en-IN", {
-    minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
+export function formatINR(amount: number, alwaysDecimals = true): string {
+  const num = Number(amount || 0);
+  const abs = Math.abs(num);
+  const formatted = abs.toLocaleString("en-IN", {
+    minimumFractionDigits: alwaysDecimals ? 2 : abs % 1 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
-  })}`;
+  });
+  return num < 0 ? `-₹${formatted}` : `₹${formatted}`;
+}
+
+export function formatCurrency(amount: number): string {
+  return formatINR(amount, false);
 }
 
 export function isSupabaseConfigured(): boolean {

@@ -6,33 +6,30 @@ import {
   FileText,
   Film,
   Flame,
-  Heart,
-  Megaphone,
-  MessageCircle,
-  Pin,
   Plus,
-  Share2,
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { PostCard } from "@/components/wall/PostCard";
+import { AdCard } from "@/components/ads/AdCard";
 import { ReelsFeed } from "@/components/wall/ReelsFeed";
 import { CommentsSheet } from "@/components/wall/CommentsSheet";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PostSkeleton } from "@/components/ui/Skeleton";
 import { useApp } from "@/components/AuthProvider";
 import { useToast } from "@/components/ToastProvider";
+import { useSavedPosts } from "@/hooks/useSavedPosts";
 import { createClient } from "@/lib/supabase/client";
-import type { Match, Post } from "@/lib/types";
-import { formatTimeAgo, isSupabaseConfigured } from "@/lib/utils";
+import type { AdItem, Match, Post } from "@/lib/types";
+import { isSupabaseConfigured } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
 
 export default function WallPage() {
   const { user } = useApp();
   const { showToast } = useToast();
+  const { savedIds, toggleSave } = useSavedPosts();
   const supabase = createClient();
 
   const [tab, setTab] = useState<"posts" | "reels">("posts");
@@ -40,6 +37,7 @@ export default function WallPage() {
   const [reminderDismissed, setReminderDismissed] = useState(false);
 
   const [posts, setPosts] = useState<Post[]>([]);
+  const [feedAds, setFeedAds] = useState<AdItem[]>([]);
   const [nextMatch, setNextMatch] = useState<Match | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -58,35 +56,66 @@ export default function WallPage() {
       setErrorMsg(null);
 
       try {
-        const [{ data: rawPosts, error }, { data: matchRows }] =
-          await Promise.all([
-            supabase
-              .from("posts")
-              .select(
-                "*, author:profiles!posts_author_id_fkey(*), likes(user_id), comments(id)"
-              )
-              .eq("is_reel", false)
-              .order("is_pinned", { ascending: false })
-              .order("created_at", { ascending: false })
-              .range(offset, offset + PAGE_SIZE - 1),
-            offset === 0
-              ? supabase
-                  .from("matches")
-                  .select(
-                    "*, home_team:teams!matches_home_team_id_fkey(*), away_team:teams!matches_away_team_id_fkey(*)"
-                  )
-                  .eq("status", "upcoming")
-                  .order("starts_at", { ascending: true })
-                  .limit(1)
-              : Promise.resolve({ data: null }),
-          ]);
+        const [feedRes, matchRes] = await Promise.all([
+          fetch(`/api/feed?offset=${offset}&limit=${PAGE_SIZE}`),
+          offset === 0
+            ? supabase
+                .from("matches")
+                .select(
+                  "*, home_team:teams!matches_home_team_id_fkey(*), away_team:teams!matches_away_team_id_fkey(*)"
+                )
+                .eq("status", "upcoming")
+                .order("starts_at", { ascending: true })
+                .limit(1)
+            : Promise.resolve({ data: null }),
+        ]);
+
+        if (matchRes.data && matchRes.data.length > 0) {
+          setNextMatch(matchRes.data[0] as Match);
+        }
+
+        const feedJson = await feedRes.json().catch(() => null);
+        if (feedRes.ok && feedJson?.ok && Array.isArray(feedJson.items)) {
+          const items = feedJson.items as Array<{
+            itemType: "post" | "ad";
+            post?: Post;
+            ad?: AdItem;
+          }>;
+          const serverPosts = items
+            .filter((x) => x.itemType === "post" && x.post)
+            .map((x) => x.post as Post);
+          const serverAds = items
+            .filter((x) => x.itemType === "ad" && x.ad)
+            .map((x) => x.ad as AdItem);
+
+          setHasMore(Boolean(feedJson.hasMore));
+          setPosts((prev) => {
+            if (!append) return serverPosts;
+            const existingIds = new Set(prev.map((p) => p.id));
+            return [...prev, ...serverPosts.filter((p) => !existingIds.has(p.id))];
+          });
+          setFeedAds((prev) => {
+            if (!append) return serverAds;
+            return [...prev, ...serverAds];
+          });
+          return;
+        }
+
+        // Fallback direct query if feed API is unavailable
+        const { data: rawPosts, error } = await supabase
+          .from("posts")
+          .select(
+            "*, author:profiles!posts_author_id_fkey(*), likes(user_id), comments(id)"
+          )
+          .eq("is_reel", false)
+          .order("is_pinned", { ascending: false })
+          .order("created_at", { ascending: false })
+          .range(offset, offset + PAGE_SIZE - 1);
 
         if (error) {
           setErrorMsg(error.message);
           return;
         }
-
-        if (matchRows && matchRows.length > 0) setNextMatch(matchRows[0] as Match);
 
         const formatted: Post[] = (rawPosts || []).map((row) => {
           const likesArr = (row.likes as { user_id: string }[]) || [];
@@ -219,16 +248,6 @@ export default function WallPage() {
     }
   };
 
-  const handleSharePinned = async (post: Post) => {
-    const shareUrl = `${window.location.origin}/wall?post=${post.id}`;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      showToast("Announcement link copied!", "success");
-    } catch {
-      showToast("Share link ready: " + shareUrl, "info");
-    }
-  };
-
   const handleCommentCountChange = (postId: string, delta: number) => {
     setPosts((prev) =>
       prev.map((p) =>
@@ -241,28 +260,14 @@ export default function WallPage() {
 
   const sortedPosts = useMemo(
     () =>
-      [...posts].sort((a, b) => {
-        if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      }),
+      [...posts].sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      ),
     [posts]
   );
 
-  const pinnedPost = useMemo(
-    () =>
-      sortedPosts.find((p) => p.is_pinned) ||
-      sortedPosts.find((p) => p.is_announcement) ||
-      null,
-    [sortedPosts]
-  );
-
-  const feedPosts = useMemo(
-    () => sortedPosts.filter((p) => p.id !== pinnedPost?.id),
-    [pinnedPost?.id, sortedPosts]
-  );
-
   return (
-    <AppShell>
+    <AppShell showSearch>
       <div className="space-y-4 pb-16">
         {/* THE WALL Title + Posts | Reels Switch */}
         <div className="flex items-end justify-between gap-2">
@@ -325,105 +330,6 @@ export default function WallPage() {
               />
             ) : (
               <>
-                {/* Standout Stadium Bulletin Pinned Announcement */}
-                {pinnedPost && (
-                  <article className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#141824] via-[#1c1f2e] to-[#4c0916] p-4 text-white shadow-lg">
-                    {/* Decorative diagonal stripe */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-[#c8102e]/25 blur-2xl"
-                    />
-
-                    {/* Top badge bar */}
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#c8102e] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-sm">
-                        <Pin className="h-3 w-3" />
-                        Pinned Official
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-white/70">
-                        <Megaphone className="h-3.5 w-3.5 text-amber-300" />
-                        {formatTimeAgo(pinnedPost.created_at)}
-                      </span>
-                    </div>
-
-                    {/* Author */}
-                    <Link
-                      href={`/profile/${pinnedPost.author_id}`}
-                      className="mt-3 flex items-center gap-2.5"
-                    >
-                      <Avatar
-                        src={pinnedPost.author?.avatar_url}
-                        name={pinnedPost.author?.name}
-                        size="sm"
-                        className="border-white/30"
-                      />
-                      <div>
-                        <p className="text-xs font-extrabold text-white">
-                          {pinnedPost.author?.name || "Club Official"}
-                        </p>
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">
-                          Organization Announcement
-                        </p>
-                      </div>
-                    </Link>
-
-                    {/* Body */}
-                    {pinnedPost.body && (
-                      <p className="mt-3 text-sm font-medium leading-relaxed text-white/95">
-                        {pinnedPost.body}
-                      </p>
-                    )}
-
-                    {pinnedPost.media_url && pinnedPost.media_type === "image" && (
-                      <div className="mt-3 overflow-hidden rounded-2xl border border-white/15">
-                        <img
-                          src={pinnedPost.media_url}
-                          alt={pinnedPost.body || "Official announcement"}
-                          className="max-h-48 w-full object-cover"
-                        />
-                      </div>
-                    )}
-
-                    {/* Action row */}
-                    <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2">
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleLike(pinnedPost)}
-                          className={`flex min-h-[38px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold transition ${
-                            pinnedPost.viewer_has_liked
-                              ? "bg-white/15 text-amber-300"
-                              : "text-white/80 hover:bg-white/10"
-                          }`}
-                        >
-                          <Heart
-                            className={`h-4 w-4 ${
-                              pinnedPost.viewer_has_liked ? "fill-amber-300 text-amber-300" : ""
-                            }`}
-                          />
-                          <span>{pinnedPost.likes_count ?? 0}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setCommentPostId(pinnedPost.id)}
-                          className="flex min-h-[38px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold text-white/80 hover:bg-white/10"
-                        >
-                          <MessageCircle className="h-4 w-4" />
-                          <span>{pinnedPost.comments_count ?? 0}</span>
-                        </button>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleSharePinned(pinnedPost)}
-                        className="flex min-h-[38px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-white/80 hover:bg-white/10"
-                      >
-                        <Share2 className="h-4 w-4" />
-                        <span>Share</span>
-                      </button>
-                    </div>
-                  </article>
-                )}
-
                 {/* Community Feed */}
                 <section className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -435,7 +341,7 @@ export default function WallPage() {
                     </span>
                   </div>
 
-                  {feedPosts.length === 0 ? (
+                  {sortedPosts.length === 0 ? (
                     <EmptyState
                       icon={<Flame className="h-6 w-6" />}
                       title="No posts yet"
@@ -443,17 +349,37 @@ export default function WallPage() {
                     />
                   ) : (
                     <>
-                      {feedPosts.map((post) => (
-                        <PostCard
-                          key={post.id}
-                          post={post}
-                          onToggleLike={handleToggleLike}
-                          onOpenComments={(id) => setCommentPostId(id)}
-                          onDeleted={(id) =>
-                            setPosts((prev) => prev.filter((p) => p.id !== id))
-                          }
-                        />
-                      ))}
+                      {sortedPosts.map((post, idx) => {
+                        const adSlotIdx =
+                          (idx + 1) % 5 === 0 ? Math.floor(idx / 5) : -1;
+                        const adItem =
+                          adSlotIdx >= 0 ? feedAds[adSlotIdx] : undefined;
+                        return (
+                          <React.Fragment key={post.id}>
+                            <PostCard
+                              post={post}
+                              isSaved={savedIds.has(post.id)}
+                              onToggleLike={handleToggleLike}
+                              onOpenComments={(id) => setCommentPostId(id)}
+                              onToggleSave={(p) => void toggleSave(p)}
+                              onDeleted={(id) =>
+                                setPosts((prev) => prev.filter((p) => p.id !== id))
+                              }
+                            />
+                            {adItem && (
+                              <AdCard
+                                key={`wall-ad-${adItem.id}-${idx}`}
+                                ad={adItem}
+                                onHidden={(hiddenId) =>
+                                  setFeedAds((prev) =>
+                                    prev.filter((a) => a.id !== hiddenId)
+                                  )
+                                }
+                              />
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
 
                       {hasMore && (
                         <button
@@ -503,7 +429,11 @@ export default function WallPage() {
             )}
           </div>
         ) : (
-          <ReelsFeed onOpenComments={(id) => setCommentPostId(id)} />
+          <ReelsFeed
+            onOpenComments={(id) => setCommentPostId(id)}
+            savedIds={savedIds}
+            onToggleSave={(p) => void toggleSave(p)}
+          />
         )}
       </div>
 
