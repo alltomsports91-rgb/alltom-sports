@@ -863,3 +863,13 @@ create policy "Authenticated upload posts and avatars" on storage.objects
 drop policy if exists "Users delete own storage objects" on storage.objects;
 create policy "Users delete own storage objects" on storage.objects
   for delete using (auth.uid() = owner);
+
+-- ============================================================
+-- 8. SCHEMA & TABLE GRANTS
+-- ============================================================
+
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to anon, authenticated, service_role;
+grant all on all sequences in schema public to anon, authenticated, service_role;
+grant all on all routines in schema public to anon, authenticated, service_role;
+
