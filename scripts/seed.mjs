@@ -252,6 +252,10 @@ async function seedCatalogAndMatches() {
         starts_at: new Date(now + 2 * day).toISOString(),
         venue: "Apex Arena",
         status: "upcoming",
+        home_score: null,
+        away_score: null,
+        summary: null,
+        team_stats: {},
       },
       {
         id: "22222222-2222-2222-2222-222222222205",
@@ -260,6 +264,10 @@ async function seedCatalogAndMatches() {
         starts_at: new Date(now + 5 * day).toISOString(),
         venue: "Thunder Park",
         status: "upcoming",
+        home_score: null,
+        away_score: null,
+        summary: null,
+        team_stats: {},
       },
       {
         id: "22222222-2222-2222-2222-222222222206",
@@ -268,11 +276,16 @@ async function seedCatalogAndMatches() {
         starts_at: new Date(now + 9 * day).toISOString(),
         venue: "Harbor Stadium",
         status: "upcoming",
+        home_score: null,
+        away_score: null,
+        summary: null,
+        team_stats: {},
       },
     ];
-    await supabase.from("matches").upsert(matches);
+    const { error: mErr } = await supabase.from("matches").upsert(matches);
+    if (mErr) throw mErr;
 
-    await supabase.from("player_stats").insert([
+    const { error: psErr } = await supabase.from("player_stats").insert([
       { match_id: "22222222-2222-2222-2222-222222222201", player_name: "Marcus Silva", team_id: TEAM_IDS.strikers, goals: 2, assists: 0, rating: 9.1 },
       { match_id: "22222222-2222-2222-2222-222222222201", player_name: "Leo Vance", team_id: TEAM_IDS.strikers, goals: 1, assists: 1, rating: 8.6 },
       { match_id: "22222222-2222-2222-2222-222222222201", player_name: "Tariq Reed", team_id: TEAM_IDS.strikers, goals: 0, assists: 2, rating: 8.2 },
@@ -292,6 +305,7 @@ async function seedCatalogAndMatches() {
       { match_id: "22222222-2222-2222-2222-222222222203", player_name: "Rohan Verma", team_id: TEAM_IDS.solar, goals: 0, assists: 1, rating: 7.6 },
       { match_id: "22222222-2222-2222-2222-222222222203", player_name: "Lucas Grant", team_id: TEAM_IDS.solar, goals: 0, assists: 0, rating: 7.1 },
     ]);
+    if (psErr) throw psErr;
   }
 
   const { count: trainingCount } = await supabase.from("trainings").select("*", { count: "exact", head: true });
@@ -557,7 +571,7 @@ async function main() {
   if (!qrCount) {
     const now = Date.now();
     const day = 86400000;
-    const { data: qrRows } = await supabase
+    const { data: qrRows, error: qrErr } = await supabase
       .from("qr_codes")
       .insert([
         {
@@ -586,6 +600,7 @@ async function main() {
         },
       ])
       .select();
+    if (qrErr) throw qrErr;
 
     const maxedQr = qrRows?.find((q) => q.token === "MAXED10");
     if (maxedQr) {
